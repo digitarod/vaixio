@@ -5,6 +5,9 @@ allowed_tools:
   - google_business_profile.location.list
   - google_business_profile.review.list
   - google_business_profile.review.reply
+  - tiktok.creator.info
+  - tiktok.post.create
+  - tiktok.post.status
 credentials: {}
 confirm_policy:
   destructive: dry_run_first

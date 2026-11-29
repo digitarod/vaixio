@@ -8,6 +8,7 @@ import { mountInstagramOAuth } from "../oauth/instagram-connect.js";
 import { startInstagramTokenRefreshJob } from "../oauth/instagram-refresh-job.js";
 import { mountGoogleBusinessProfileOAuth } from "../oauth/google-business-profile-connect.js";
 import { mountFacebookPageOAuth } from "../oauth/facebook-page-connect.js";
+import { mountTikTokOAuth } from "../oauth/tiktok-connect.js";
 import { startScheduledPostsJob } from "../scheduler/scheduled-posts-job.js";
 import { mountRest } from "../rest/mount.js";
 import { mountDashboardWeb } from "./mount-dashboard-web.js";
@@ -31,6 +32,7 @@ async function main(): Promise<void> {
   mountInstagramOAuth(app);
   mountGoogleBusinessProfileOAuth(app);
   mountFacebookPageOAuth(app);
+  mountTikTokOAuth(app);
   mountDashboardApi(app);
   mountGoogleAuth(app);
   mountDashboardWeb(app);

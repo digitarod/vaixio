@@ -1,0 +1,13 @@
+{
+  "type": "object",
+  "properties": {
+    "publish_id": {
+      "type": "string",
+      "description": "tiktok.post.create の返り値の publish_id",
+      "minLength": 1,
+      "maxLength": 64
+    }
+  },
+  "required": ["publish_id"],
+  "additionalProperties": false
+}

@@ -3,12 +3,13 @@ import type { Connection } from "../../api/types";
 import { formatExpiry, isExpired, isExpiringSoon } from "../../lib/format";
 import { Badge } from "../ui/Badge";
 import { Card } from "../ui/Card";
-import { FacebookIcon, GoogleIcon, InstagramIcon, LineIcon } from "./platform-icons";
+import { FacebookIcon, GoogleIcon, InstagramIcon, LineIcon, TikTokIcon } from "./platform-icons";
 
 const PLATFORM_LABELS: Record<string, string> = {
   instagram: "Instagram",
   facebook_page: "Facebookページ",
   google_business_profile: "Googleビジネスプロフィール",
+  tiktok: "TikTok",
   line: "LINE",
 };
 
@@ -16,6 +17,7 @@ const PLATFORM_ICONS: Record<string, ComponentType<{ className?: string }>> = {
   instagram: InstagramIcon,
   facebook_page: FacebookIcon,
   google_business_profile: GoogleIcon,
+  tiktok: TikTokIcon,
   line: LineIcon,
 };
 

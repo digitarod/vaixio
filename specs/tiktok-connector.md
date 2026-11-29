@@ -205,4 +205,27 @@ TikTokの応答は`{data, error: {code, message, log_id}}`形式。`error.code`�
 
 ## 実装後の差分メモ
 
-（未実装）
+2026-11-29 フェーズ1を実装。TikTok公式ドキュメント（参考資料のURL）を実装時に確認し、次の点を反映した。
+
+- **PKCEは付けない**。Web向けLogin Kitでは不要（`code_verifier`はモバイル/デスクトップのみ）。スコープはカンマ区切り。
+- **`is_aigc`は存在する**ため残した。動画は`post_info.is_aigc`、画像は`content/init`のトップレベル`is_aigc`。inbox×動画には送れない。
+- **画像投稿の`title`は最大90文字**（動画のキャプションは2200文字）。超えたら`INVALID_INPUT`（hintで`description`へ誘導）。
+- **inbox×動画は`source_info`しか送れない**（キャプション等は送れない）。`title`等を渡された場合は送らずに`notes`で知らせる。
+  inboxで`privacy_level`/`disable_*`を渡された場合も同様（アプリ側でユーザーが決める）。
+- **direct×画像でも`creator_info/query`で公開範囲を確認する**（specはdirect×動画のみだったが、
+  `privacy_level_option_mismatch`は画像でも起きるため）。動画長の確認はURL先を解析しないため未実施。
+- **`brand_content_toggle`と`SELF_ONLY`の検証は、監査前の置き換え後の値で行う**。監査前にPR投稿をdirectで送ると
+  必ずTikTokに拒否されるため、境界で落とし、hintで`mode: "inbox"`を案内する。
+- **状態確認の投稿IDの項目名はTikTok側の綴りどおり`publicaly_available_post_id`**。int64のため文字列にして`post_ids`で返す。
+- **エラー表に追加**: `spam_risk_too_many_pending_share`(受信箱の下書き上限)→`RATE_LIMITED`、
+  `privacy_level_option_mismatch`/`invalid_publish_id`/`token_not_authorized_for_specified_publish_id`→`INVALID_INPUT`、
+  `app_version_check_failed`(下書き送信はTikTokアプリ31.8以上が必要)→`NOT_ALLOWED`。ドキュメント上`log_id`と`logid`の
+  表記揺れがあるため両方読む。`creator_info/query`はHTTP 200でもエラーを返すことがあるため`error.code !== "ok"`で判定する。
+- **トークン更新の応答が`{error, error_description, log_id}`の場合**（HTTP 200でも）は失敗として`AUTH_EXPIRED`にする。
+- `dry_run`は`ctx.dryRun`に加えて引数の`dry_run: true`も尊重する（`confirm_policy: none`の顧客でも明示的なプレビューを可能にするため）。
+  プレビューの投稿先名は連携時に保存した表示名を使う（TikTokへは何も送らない）。
+- ファイル構成: `adapter.ts`（ツールの振り分け）/ `post-request.ts`（入力検証とリクエスト組み立て。副作用なし）/
+  `api.ts`（HTTP）/ `errors.ts`（正規化）/ `token.ts`。OAuthのstart/callbackはテストしやすいよう
+  `buildTikTokAuthorizeUrl`/`handleTikTokCallback`に分けた。連携完了画面に出す表示名はHTMLエスケープする。
+- `npm run docs:gen`はWindowsでは`core/registry`の動的importが絶対パスを解決できず失敗する（既存の問題、core凍結のため未修正）。
+  Windowsでは`npx vite-node scripts/generate-docs.ts`で代替できる。

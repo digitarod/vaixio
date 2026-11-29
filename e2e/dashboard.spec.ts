@@ -90,6 +90,21 @@ test.describe("顧客セルフサービスダッシュボード", () => {
     await expect(page).toHaveURL(/\/connections/);
   });
 
+  test("連携ページにTikTok連携リンクが顧客IDつきで表示される", async ({ page }) => {
+    const email = uniqueEmail("tiktok-e2e");
+
+    await page.goto("/register");
+    await page.getByLabel("お客様ID").fill("admin");
+    await page.getByLabel("メールアドレス").fill(email);
+    await page.getByLabel("パスワード", { exact: true }).fill("hunter2hunter2");
+    await page.getByLabel("パスワード（確認）").fill("hunter2hunter2");
+    await page.getByRole("button", { name: "アカウントを作成" }).click();
+    await expect(page).toHaveURL(/\/connections/);
+
+    const link = page.getByRole("link", { name: "TikTokを連携する" }).first();
+    await expect(link).toHaveAttribute("href", "/oauth/tiktok/start?customer=admin");
+  });
+
   test("ログイン画面のGoogleボタンは顧客ID無しでstartエンドポイントへリンクする", async ({ page }) => {
     await page.goto("/login");
     const link = page.getByRole("link", { name: "Googleでログイン" });
