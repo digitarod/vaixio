@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as tokenStore from "../../core/auth-vault/token-store.js";
 import * as customerConfig from "../../core/registry/customer-config.js";
-import { buildTikTokAuthorizeUrl, handleTikTokCallback, signState } from "./tiktok-connect.js";
+import { buildTikTokAuthorizeUrl, handleTikTokCallback, notConfiguredOutcome, signState } from "./tiktok-connect.js";
 
 function jsonResponse(status: number, body: unknown) {
   return { ok: status >= 200 && status < 300, status, json: async () => body, text: async () => JSON.stringify(body) };
@@ -108,6 +108,24 @@ describe("tiktok oauth connect", () => {
     expect(outcome.status).toBe(400);
     expect(outcome.body).toContain("video.publish");
     expect(save).not.toHaveBeenCalled();
+  });
+
+  it("returns a 503 page naming the missing env vars when TikTok is not configured", async () => {
+    delete process.env.TIKTOK_CLIENT_KEY;
+    delete process.env.TIKTOK_CLIENT_SECRET;
+    const outcome = notConfiguredOutcome();
+    expect(outcome?.status).toBe(503);
+    expect(outcome?.body).toContain("準備中");
+    expect(outcome?.body).toContain("TIKTOK_CLIENT_KEY, TIKTOK_CLIENT_SECRET");
+
+    const fetchMock = mockTikTokFetch();
+    const callback = await handleTikTokCallback({ code: "c", state: "x.1.y" });
+    expect(callback.status).toBe(503);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("is configured when all env vars are set", () => {
+    expect(notConfiguredOutcome()).toBeUndefined();
   });
 
   it("shows an error when the user denied authorization", async () => {

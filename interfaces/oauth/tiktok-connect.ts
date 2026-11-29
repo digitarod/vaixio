@@ -20,8 +20,28 @@ export interface CallbackOutcome {
   body: string;
 }
 
+const REQUIRED_ENV = ["TIKTOK_CLIENT_KEY", "TIKTOK_CLIENT_SECRET", "VAIXIO_PUBLIC_BASE_URL", "OAUTH_STATE_SECRET"];
+
+/** 環境変数が揃っていなければ、利用者向けの503画面を返す（揃っていればundefined）。 */
+export function notConfiguredOutcome(): CallbackOutcome | undefined {
+  const missing = REQUIRED_ENV.filter((name) => !process.env[name]);
+  if (missing.length === 0) return undefined;
+  return {
+    status: 503,
+    body: escapeHtml(
+      `TikTok連携はまだ準備中です（サーバー側の設定が完了していません）。しばらくしてから再度お試しください。` +
+        `管理者の方へ: 未設定の環境変数 ${missing.join(", ")}`,
+    ),
+  };
+}
+
 export function mountTikTokOAuth(app: Express): void {
   app.get("/oauth/tiktok/start", async (req, res) => {
+    const notConfigured = notConfiguredOutcome();
+    if (notConfigured) {
+      res.status(notConfigured.status).type("html").send(notConfigured.body);
+      return;
+    }
     const url = await buildTikTokAuthorizeUrl(String(req.query.customer ?? ""));
     if (!url) {
       res.status(404).send("unknown customer");
@@ -61,6 +81,8 @@ export async function handleTikTokCallback(query: {
   error?: string;
   errorDescription?: string;
 }): Promise<CallbackOutcome> {
+  const notConfigured = notConfiguredOutcome();
+  if (notConfigured) return notConfigured;
   if (query.error) {
     return { status: 400, body: escapeHtml(`TikTokでの許可がキャンセルされました: ${query.errorDescription ?? query.error}`) };
   }
