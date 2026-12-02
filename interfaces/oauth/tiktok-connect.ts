@@ -1,29 +1,41 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
 import type { Express } from "express";
 import { saveOAuthToken } from "../../core/auth-vault/token-store.js";
 import { loadCustomerConfig } from "../../core/registry/customer-config.js";
+import {
+  type ConnectResult,
+  invalidStateResult,
+  redirectToConnections,
+  returnHostOf,
+  signState,
+  verifyState,
+} from "./oauth-flow.js";
 
 /**
  * TikTok連携（Login Kit for Web）。顧客は `GET /oauth/tiktok/start?customer=<slug>` を開いて
- * TikTokでログイン・許可するだけで連携が完了する（specs/tiktok-connector.md「認証」）。
+ * TikTokでログイン・許可するだけで連携が完了し、ダッシュボードの連携ページに戻る
+ * （specs/tiktok-connector.md「認証」、specs/oauth-connect-redirect.md）。
  * Web向けLogin KitではPKCEは不要（code_verifierはモバイル/デスクトップのみ）。
  *
  * トークンの更新は connectors/tiktok/token.ts が呼び出しの都度行う（ここでは初回取得のみ）。
  * 必須環境変数: TIKTOK_CLIENT_KEY / TIKTOK_CLIENT_SECRET / VAIXIO_PUBLIC_BASE_URL / OAUTH_STATE_SECRET
  */
-const STATE_TTL_MS = 10 * 60 * 1000;
 export const TIKTOK_REQUIRED_SCOPES = ["user.info.basic", "video.publish", "video.upload"];
 const TOKEN_ENDPOINT = "https://open.tiktokapis.com/v2/oauth/token/";
+const PLATFORM = "tiktok";
 
-export interface CallbackOutcome {
+export interface PageOutcome {
   status: number;
   body: string;
 }
 
+export type CallbackOutcome =
+  | { kind: "page"; page: PageOutcome }
+  | { kind: "redirect"; result: ConnectResult; returnHost?: string };
+
 const REQUIRED_ENV = ["TIKTOK_CLIENT_KEY", "TIKTOK_CLIENT_SECRET", "VAIXIO_PUBLIC_BASE_URL", "OAUTH_STATE_SECRET"];
 
 /** 環境変数が揃っていなければ、利用者向けの503画面を返す（揃っていればundefined）。 */
-export function notConfiguredOutcome(): CallbackOutcome | undefined {
+export function notConfiguredOutcome(): PageOutcome | undefined {
   const missing = REQUIRED_ENV.filter((name) => !process.env[name]);
   if (missing.length === 0) return undefined;
   return {
@@ -42,7 +54,7 @@ export function mountTikTokOAuth(app: Express): void {
       res.status(notConfigured.status).type("html").send(notConfigured.body);
       return;
     }
-    const url = await buildTikTokAuthorizeUrl(String(req.query.customer ?? ""));
+    const url = await buildTikTokAuthorizeUrl(String(req.query.customer ?? ""), returnHostOf(req));
     if (!url) {
       res.status(404).send("unknown customer");
       return;
@@ -57,12 +69,16 @@ export function mountTikTokOAuth(app: Express): void {
       error: req.query.error ? String(req.query.error) : undefined,
       errorDescription: req.query.error_description ? String(req.query.error_description) : undefined,
     });
-    res.status(outcome.status).type("html").send(outcome.body);
+    if (outcome.kind === "page") {
+      res.status(outcome.page.status).type("html").send(outcome.page.body);
+      return;
+    }
+    redirectToConnections(res, outcome.result, outcome.returnHost);
   });
 }
 
 /** 既存顧客ならTikTokの認可URLを返す。未知の顧客ならundefined。 */
-export async function buildTikTokAuthorizeUrl(customer: string): Promise<string | undefined> {
+export async function buildTikTokAuthorizeUrl(customer: string, returnHost?: string): Promise<string | undefined> {
   const config = customer ? await loadCustomerConfig(customer) : undefined;
   if (!config) return undefined;
 
@@ -71,7 +87,7 @@ export async function buildTikTokAuthorizeUrl(customer: string): Promise<string 
   url.searchParams.set("response_type", "code");
   url.searchParams.set("scope", TIKTOK_REQUIRED_SCOPES.join(","));
   url.searchParams.set("redirect_uri", callbackUrl());
-  url.searchParams.set("state", signState(customer));
+  url.searchParams.set("state", signState(customer, returnHost));
   return url.toString();
 }
 
@@ -82,30 +98,27 @@ export async function handleTikTokCallback(query: {
   errorDescription?: string;
 }): Promise<CallbackOutcome> {
   const notConfigured = notConfiguredOutcome();
-  if (notConfigured) return notConfigured;
-  if (query.error) {
-    return { status: 400, body: escapeHtml(`TikTokでの許可がキャンセルされました: ${query.errorDescription ?? query.error}`) };
-  }
-  const customer = query.state ? verifyState(query.state) : undefined;
-  if (!query.code || !customer) return { status: 400, body: "invalid or expired oauth state" };
+  if (notConfigured) return { kind: "page", page: notConfigured };
+
+  const verified = query.state ? verifyState(query.state) : undefined;
+  const returnHost = verified?.returnHost;
+  const fail = (message: string): CallbackOutcome => ({ kind: "redirect", result: { ok: false, platform: PLATFORM, message }, returnHost });
+
+  if (query.error) return fail(`TikTokでの許可がキャンセルされました: ${query.errorDescription ?? query.error}`);
+  if (!query.code || !verified) return { kind: "redirect", result: invalidStateResult(PLATFORM), returnHost };
+  const { customer } = verified;
 
   try {
     const tokens = await exchangeCodeForTokens(query.code);
     const granted = tokens.scope.split(",").map((s) => s.trim());
     const missing = TIKTOK_REQUIRED_SCOPES.filter((s) => !granted.includes(s));
     if (missing.length > 0) {
-      return {
-        status: 400,
-        body: escapeHtml(
-          `必要な権限（${missing.join(", ")}）が許可されなかったため、連携を保存しませんでした。` +
-            `/oauth/tiktok/start?customer=${customer} を開き、すべての権限を許可して連携し直してください。`,
-        ),
-      };
+      return fail(`必要な権限（${missing.join(", ")}）が許可されなかったため、連携を保存しませんでした。すべての権限を許可して連携し直してください`);
     }
 
     const displayName = await fetchDisplayName(tokens.access_token);
     await saveOAuthToken({
-      platform: "tiktok",
+      platform: PLATFORM,
       customer,
       accessToken: tokens.access_token,
       refreshToken: tokens.refresh_token,
@@ -115,9 +128,9 @@ export async function handleTikTokCallback(query: {
       // 寿命はハードコードせず応答のexpires_inから計算する
       expiresAt: new Date(Date.now() + tokens.expires_in * 1000).toISOString(),
     });
-    return { status: 200, body: escapeHtml(`TikTok「${displayName ?? tokens.open_id}」を ${customer} に連携しました。このタブは閉じて構いません。`) };
+    return { kind: "redirect", result: { ok: true, platform: PLATFORM, accountName: displayName ?? tokens.open_id }, returnHost };
   } catch (err) {
-    return { status: 502, body: escapeHtml(`TikTok連携に失敗しました: ${err instanceof Error ? err.message : String(err)}`) };
+    return fail(`TikTok連携に失敗しました: ${err instanceof Error ? err.message : String(err)}`);
   }
 }
 
@@ -178,23 +191,4 @@ function requireEnv(name: string): string {
 
 function escapeHtml(s: string): string {
   return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] as string);
-}
-
-export function signState(customer: string): string {
-  const payload = `${customer}.${Date.now()}`;
-  const sig = createHmac("sha256", requireEnv("OAUTH_STATE_SECRET")).update(payload).digest("base64url");
-  return `${payload}.${sig}`;
-}
-
-function verifyState(state: string): string | undefined {
-  const parts = state.split(".");
-  if (parts.length !== 3) return undefined;
-  const [customer, tsRaw, sig] = parts;
-  const expected = createHmac("sha256", requireEnv("OAUTH_STATE_SECRET")).update(`${customer}.${tsRaw}`).digest("base64url");
-  const a = Buffer.from(sig);
-  const b = Buffer.from(expected);
-  if (a.length !== b.length || !timingSafeEqual(a, b)) return undefined;
-  const ts = Number(tsRaw);
-  if (!Number.isFinite(ts) || Date.now() - ts > STATE_TTL_MS) return undefined;
-  return customer;
 }

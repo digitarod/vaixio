@@ -21,7 +21,7 @@ const PLATFORM_ICONS: Record<string, ComponentType<{ className?: string }>> = {
   line: LineIcon,
 };
 
-function platformLabel(platform: string): string {
+export function platformLabel(platform: string): string {
   return PLATFORM_LABELS[platform] ?? platform;
 }
 
