@@ -51,6 +51,17 @@ describe("ConnectionsList", () => {
     expect(screen.getByText("まもなく期限切れ")).toBeInTheDocument();
   });
 
+  it("does not warn about expiry for auto-refreshed connections (short-lived access tokens)", () => {
+    const inOneHour = new Date(Date.now() + 60 * 60 * 1000).toISOString();
+    const connections: Connection[] = [
+      { platform: "google_business_profile", accountName: "Rod Digital", expiresAt: inOneHour, autoRefresh: true },
+    ];
+    render(<ConnectionsList connections={connections} customerSlug="acme-corp" />);
+
+    expect(screen.queryByText("まもなく期限切れ")).not.toBeInTheDocument();
+    expect(screen.getByText("自動更新（期限切れの心配はありません）")).toBeInTheDocument();
+  });
+
   it("shows an expired warning when expiresAt is in the past", () => {
     const past = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
     const connections: Connection[] = [{ platform: "instagram", accountName: "already_expired", expiresAt: past }];
