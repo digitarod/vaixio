@@ -90,6 +90,18 @@ test.describe("顧客セルフサービスダッシュボード", () => {
     await expect(page).toHaveURL(/\/connections/);
   });
 
+  test("利用規約・プライバシーポリシーはログインせずに日英で見られる", async ({ page }) => {
+    await page.goto("/login");
+    await page.getByRole("link", { name: "プライバシーポリシー" }).click();
+    await expect(page).toHaveURL(/\/privacy/);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("VAIXIO プライバシーポリシー");
+    await page.getByRole("link", { name: "English" }).click();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("VAIXIO Privacy Policy");
+
+    await page.goto("/terms?lang=en");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("VAIXIO Terms of Service");
+  });
+
   test("投稿画面: 投稿ツールが許可されていない顧客には有効でない旨が表示される", async ({ page }) => {
     const email = uniqueEmail("post-e2e");
 

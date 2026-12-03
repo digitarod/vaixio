@@ -28,6 +28,7 @@
 - [tiktok-connector.md](./tiktok-connector.md) — TikTok投稿コネクタ + OAuth連携（フェーズ1。監査用の承認画面はフェーズ2）
 - [oauth-connect-redirect.md](./oauth-connect-redirect.md) — OAuth連携後にダッシュボードの連携ページへ戻して結果を表示する
 - [dashboard-post.md](./dashboard-post.md) — ダッシュボードの投稿画面（TikTokへの投稿・予約投稿、Router経由のツール実行API）
+- [legal-pages.md](./legal-pages.md) — 利用規約・プライバシーポリシーの公開ページ（/terms, /privacy、日英）
 - [scheduled-posts.md](./scheduled-posts.md) — 予約投稿(vaixio.post.schedule): AIエージェントによる未来時刻でのツール実行
 - [database.md](./database.md) — Postgresスキーマとデータの真実の源の方針
 - [dashboard-api.md](./dashboard-api.md) — 顧客セルフサービスダッシュボードのバックエンドAPI

@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { BrandLockup } from "../brand/BrandLockup";
 import { Card } from "../ui/Card";
 
@@ -34,7 +35,13 @@ export function AuthLayout({ title, children, footer }: AuthLayoutProps) {
           </Card>
           {footer && <div className="mt-6 text-center text-sm text-[#77717e]">{footer}</div>}
         </div>
-        <p className="text-center font-mono text-[8px] tracking-[0.13em] text-[#aaa5ae] lg:text-left">© 2026 DIGITAROD / TOKYO, JAPAN</p>
+        <div className="flex flex-col items-center gap-2 lg:flex-row lg:justify-between">
+          <p className="font-mono text-[8px] tracking-[0.13em] text-[#aaa5ae]">© 2026 DIGITAROD / TOKYO, JAPAN</p>
+          <nav className="flex gap-4 text-[11px] text-[#8a8490]" aria-label="規約">
+            <Link to="/terms" className="hover:underline">利用規約</Link>
+            <Link to="/privacy" className="hover:underline">プライバシーポリシー</Link>
+          </nav>
+        </div>
       </section>
     </div>
   );
