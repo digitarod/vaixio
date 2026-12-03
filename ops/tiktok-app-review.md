@@ -7,13 +7,13 @@
 
 | # | 内容 | 状態 |
 |---|---|---|
-| 1 | **利用規約（Terms of Service）のURL** → https://vixio.digitarod.com/terms?lang=en （日本語版は /terms） | 作成済み（文面の最終確認が必要） |
-| 2 | **プライバシーポリシーをVAIXIO/TikTok連携向けに**。現在の https://digitarod.com/privacy-policy-2 はサイト全般の内容で、TikTokから取得するデータの記載が無い → VAIXIO専用を https://vixio.digitarod.com/privacy?lang=en に作成 | 作成済み（文面の最終確認が必要） |
-| 3 | 審査担当者がログインして試せる **デモ用アカウント** → 顧客 `demo`（`customers/demo/config.yaml`、連携済みアカウント無し）に `tiktok-review@digitarod.com` で登録済み。パスワードは運営者が保管（リポジトリに書かない）。申請の補足欄にログインURL https://vixio.digitarod.com/login と一緒に記載する | 作成済み |
+| 1 | **利用規約（Terms of Service）のURL** → https://vaixio.digitarod.com/terms?lang=en （日本語版は /terms） | 作成済み（文面の最終確認が必要） |
+| 2 | **プライバシーポリシーをVAIXIO/TikTok連携向けに**。現在の https://digitarod.com/privacy-policy-2 はサイト全般の内容で、TikTokから取得するデータの記載が無い → VAIXIO専用を https://vaixio.digitarod.com/privacy?lang=en に作成 | 作成済み（文面の最終確認が必要） |
+| 3 | 審査担当者がログインして試せる **デモ用アカウント** → 顧客 `demo`（`customers/demo/config.yaml`、連携済みアカウント無し）に `tiktok-review@digitarod.com` で登録済み。パスワードは運営者が保管（リポジトリに書かない）。申請の補足欄にログインURL https://vaixio.digitarod.com/login と一緒に記載する | 作成済み |
 | 4 | デモ動画撮影時、投稿先TikTokアカウント（Rod Digital）を **非公開アカウント** にしておく（審査前は公開アカウントへ直接投稿できない） | 撮影時に対応 |
 | 5 | 直接投稿の運用方針: **直接（公開）投稿は人がダッシュボードの投稿画面で内容を確認した場合のみ**。AIエージェント（MCP/REST）からは下書き（inbox）を基本にする（下の「4. 注意点」） | 方針の決定が必要 |
 
-1・2 は vixio.digitarod.com 上に VAIXIO 用のページ（/terms, /privacy）として用意するのが分かりやすい。
+1・2 は vaixio.digitarod.com 上に VAIXIO 用のページ（/terms, /privacy）として用意するのが分かりやすい。
 
 ## 1. App details（アプリ情報）
 
@@ -22,9 +22,9 @@
 - **Description**（120文字以内）:
   `VAIXIO lets small businesses manage social posts from one dashboard: preview, post, schedule and send drafts to TikTok.`（119文字）
 - **Platform**: Web
-- **Website URL**: https://vixio.digitarod.com
-- **Terms of Service URL**: https://vixio.digitarod.com/terms?lang=en
-- **Privacy Policy URL**: https://vixio.digitarod.com/privacy?lang=en
+- **Website URL**: https://vaixio.digitarod.com
+- **Terms of Service URL**: https://vaixio.digitarod.com/terms?lang=en
+- **Privacy Policy URL**: https://vaixio.digitarod.com/privacy?lang=en
 
 ## 2. Products / Scopes（申請する機能と権限）
 
@@ -37,12 +37,12 @@
 - Content Posting API の **Direct Post** をONにする。
 - **Verify domains for pull_by_url**: `digitarod.com` が確認済みであること（動画の取得元）。
 - Login Kit の Redirect URI: `https://app.srv1084313.hstgr.cloud/oauth/tiktok/callback`
-  （`VAIXIO_PUBLIC_BASE_URL` を vixio.digitarod.com に切り替える場合は、そちらのURIも追加する）
+  （`VAIXIO_PUBLIC_BASE_URL` を vaixio.digitarod.com に切り替える場合は、そちらのURIも追加する）
 
 ## 3. 「How do the products and scopes work in your app?」欄（英語・そのまま貼る）
 
 ```
-VAIXIO (https://vixio.digitarod.com) is a web dashboard for small businesses that manages their social media posting from one place. Each business owner signs in to their own dashboard and connects their own TikTok account with Login Kit.
+VAIXIO (https://vaixio.digitarod.com) is a web dashboard for small businesses that manages their social media posting from one place. Each business owner signs in to their own dashboard and connects their own TikTok account with Login Kit.
 
 - user.info.basic: after the owner connects TikTok, we show the connected account's avatar, display name and username on the Connections page and at the top of the Post page, so the owner always knows which account they are posting to.
 
@@ -65,7 +65,7 @@ video.publish は投稿画面で、本人が動画をプレビューし、公開
 
 ```
 Test account for the VAIXIO dashboard:
-URL: https://vixio.digitarod.com/login
+URL: https://vaixio.digitarod.com/login
 Email: tiktok-review@digitarod.com
 Password: <demo password>
 After signing in, open "連携サービス" (Connections) and click "TikTokを連携する" (Connect TikTok) to connect a TikTok account, then open "投稿" (Post). The UI is in Japanese; the demo video has English subtitles for every step.
@@ -77,12 +77,12 @@ After signing in, open "連携サービス" (Connections) and click "TikTokを�
 （1000文字制限にも収まる）。`<demo password>` は運営者が入力する。
 
 ```
-VAIXIO (https://vixio.digitarod.com) is a web dashboard where small businesses manage their own social media posts. Each owner signs in and connects their own TikTok account with Login Kit.
+VAIXIO (https://vaixio.digitarod.com) is a web dashboard where small businesses manage their own social media posts. Each owner signs in and connects their own TikTok account with Login Kit.
 - user.info.basic: shows the connected account's avatar, name and username so the owner knows where they are posting.
 - video.upload: sends the owner's video to their TikTok inbox as a draft; they finish and publish it in the TikTok app.
 - video.publish: on the Post page the owner previews their video, chooses the privacy level (no default), Comment/Duet/Stitch (off by default) and commercial content disclosure, reviews a summary with the Music Usage Confirmation, then presses Post. A confirmed post can also be scheduled and cancelled before it runs. We show the status after posting.
 We only post content the owner selected and confirmed. Tokens are stored encrypted.
-Test account: https://vixio.digitarod.com/login / tiktok-review@digitarod.com / Password: <demo password>
+Test account: https://vaixio.digitarod.com/login / tiktok-review@digitarod.com / Password: <demo password>
 ```
 
 ## 4. 注意点（審査で問われやすいこと）
@@ -100,7 +100,7 @@ Test account: https://vixio.digitarod.com/login / tiktok-review@digitarod.com / 
 
 画面録画（PCのブラウザ）。各ステップで字幕に「何をしているか」を英語で出す。
 
-1. **Sign in** — https://vixio.digitarod.com/login でログイン。
+1. **Sign in** — https://vaixio.digitarod.com/login でログイン。
    字幕: "A business owner signs in to their VAIXIO dashboard."
 2. **Connect TikTok** — 「連携サービス」→「TikTokを連携する」→ TikTokの認可画面（スコープ一覧が見える状態で一時停止）→ 許可 →
    ダッシュボードに戻り「TikTok「Rod Digital」を連携しました」と表示。

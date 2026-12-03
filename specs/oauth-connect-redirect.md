@@ -16,7 +16,7 @@ Instagram / Facebookページ / Googleビジネスプロフィール / TikTok �
   - 成功: `/connections?connected=<platform>&account=<表示名>`
   - 失敗: `/connections?connect_error=<platform>&message=<理由>`（理由は300文字まで）
   - `platform` はトークン保存時の値（`instagram` / `facebook_page` / `google_business_profile` / `tiktok`）。
-- **戻り先のホストは連携を開始したホスト**（例: `vixio.digitarod.com`）。コールバックURLは
+- **戻り先のホストは連携を開始したホスト**（例: `vaixio.digitarod.com`）。コールバックURLは
   `VAIXIO_PUBLIC_BASE_URL` 側に固定（各サービスに登録するリダイレクトURIは1つで済む）だが、
   ダッシュボードのセッションCookieはホストごとなので、別ホストに戻すとログインし直しになるため。
   - 開始時の `Host` をOAuthの `state`（HMAC署名＋10分TTL）に埋め込む。署名で改ざんを防ぎ、

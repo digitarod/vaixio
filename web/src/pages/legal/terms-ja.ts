@@ -63,7 +63,7 @@ export const TERMS_JA: LegalDocument = {
     },
     {
       heading: "第9条（個人情報）",
-      paragraphs: ["利用者の情報は、別途定めるプライバシーポリシー（https://vixio.digitarod.com/privacy）に従って取り扱います。"],
+      paragraphs: ["利用者の情報は、別途定めるプライバシーポリシー（https://vaixio.digitarod.com/privacy）に従って取り扱います。"],
     },
     {
       heading: "第10条（規約の変更）",

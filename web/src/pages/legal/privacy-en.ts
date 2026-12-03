@@ -4,7 +4,7 @@ export const PRIVACY_EN: LegalDocument = {
   title: "VAIXIO Privacy Policy",
   updated: `Effective date: ${EFFECTIVE_DATE}`,
   intro:
-    'DIGITAROD ("we", "us") operates VAIXIO (https://vixio.digitarod.com, the "Service"), a dashboard that helps businesses manage their social media posting. This policy explains how we handle information about our users.',
+    'DIGITAROD ("we", "us") operates VAIXIO (https://vaixio.digitarod.com, the "Service"), a dashboard that helps businesses manage their social media posting. This policy explains how we handle information about our users.',
   sections: [
     {
       heading: "1. Information we collect",

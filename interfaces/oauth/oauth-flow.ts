@@ -4,7 +4,7 @@ import { parseAllowedHosts } from "../mcp/parse-allowed-hosts.js";
 
 /**
  * OAuth連携フロー共通部品（specs/oauth-connect-redirect.md）。
- * - state: HMAC署名＋10分TTL。連携を開始したホスト（例: vixio.digitarod.com）を埋め込み、
+ * - state: HMAC署名＋10分TTL。連携を開始したホスト（例: vaixio.digitarod.com）を埋め込み、
  *   コールバック（VAIXIO_PUBLIC_BASE_URL側）から開始元のダッシュボードへ戻せるようにする。
  *   ダッシュボードのセッションCookieはホストごとなので、別ホストに戻すとログインし直しになるため。
  * - 結果: 「このタブは閉じて構いません」のテキストではなく `/connections?connected=...` へリダイレクトし、

@@ -63,7 +63,7 @@ export const TERMS_EN: LegalDocument = {
     },
     {
       heading: "9. Privacy",
-      paragraphs: ["We handle your information as described in our Privacy Policy (https://vixio.digitarod.com/privacy?lang=en)."],
+      paragraphs: ["We handle your information as described in our Privacy Policy (https://vaixio.digitarod.com/privacy?lang=en)."],
     },
     {
       heading: "10. Changes to these Terms",

@@ -4,7 +4,7 @@ export const PRIVACY_JA: LegalDocument = {
   title: "VAIXIO プライバシーポリシー",
   updated: `制定日: ${EFFECTIVE_DATE}`,
   intro:
-    "DIGITAROD（以下「当社」）は、SNS投稿管理サービス「VAIXIO」（https://vixio.digitarod.com、以下「本サービス」）における利用者の情報を、以下のとおり取り扱います。",
+    "DIGITAROD（以下「当社」）は、SNS投稿管理サービス「VAIXIO」（https://vaixio.digitarod.com、以下「本サービス」）における利用者の情報を、以下のとおり取り扱います。",
   sections: [
     {
       heading: "1. 取得する情報",
