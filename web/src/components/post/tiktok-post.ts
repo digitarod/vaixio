@@ -11,9 +11,29 @@ export interface TikTokPostInput {
   privacyLevel: string;
   /** <input type="datetime-local"> の値（ブラウザの現地時刻）。空なら今すぐ投稿 */
   scheduledAt: string;
+  /** TikTokのガイドラインにより、操作の許可はすべて既定でOFF（ユーザーが自分でONにする） */
+  allowComment: boolean;
+  allowDuet: boolean;
+  allowStitch: boolean;
+  /** 「商業目的のコンテンツ」申告。ONなら yourBrand / brandedContent の少なくとも一方が必要 */
+  commercial: boolean;
+  yourBrand: boolean;
+  brandedContent: boolean;
 }
 
-export const EMPTY_INPUT: TikTokPostInput = { videoUrl: "", mode: "inbox", title: "", privacyLevel: "", scheduledAt: "" };
+export const EMPTY_INPUT: TikTokPostInput = {
+  videoUrl: "",
+  mode: "inbox",
+  title: "",
+  privacyLevel: "",
+  scheduledAt: "",
+  allowComment: false,
+  allowDuet: false,
+  allowStitch: false,
+  commercial: false,
+  yourBrand: false,
+  brandedContent: false,
+};
 
 export const PRIVACY_LABELS: Record<string, string> = {
   PUBLIC_TO_EVERYONE: "全員に公開",
@@ -36,6 +56,12 @@ export interface ToolRequest {
 export function validateInput(input: TikTokPostInput, now: Date = new Date()): string | undefined {
   if (!/^https:\/\/\S+$/.test(input.videoUrl.trim())) return "動画URLを https:// から始まる形で入力してください";
   if (input.mode === "direct" && !input.privacyLevel) return "直接投稿では公開範囲を選んでください";
+  if (input.mode === "direct" && input.commercial && !input.yourBrand && !input.brandedContent) {
+    return "商業目的のコンテンツをONにした場合は「あなたのブランド」か「ブランドコンテンツ」を選んでください";
+  }
+  if (input.mode === "direct" && input.brandedContent && input.privacyLevel === "SELF_ONLY") {
+    return "ブランドコンテンツは「自分のみ（非公開）」では投稿できません";
+  }
   if (input.scheduledAt) {
     const at = new Date(input.scheduledAt);
     if (Number.isNaN(at.getTime())) return "予約日時の形式が正しくありません";
@@ -50,7 +76,7 @@ export function buildTikTokRequest(input: TikTokPostInput, dryRun: boolean): Too
     media_type: "video",
     video_url: input.videoUrl.trim(),
     ...(input.title.trim() ? { title: input.title.trim() } : {}),
-    ...(input.mode === "direct" ? { privacy_level: input.privacyLevel } : {}),
+    ...(input.mode === "direct" ? directOptions(input) : {}),
   };
 
   if (input.scheduledAt) {
@@ -65,4 +91,21 @@ export function buildTikTokRequest(input: TikTokPostInput, dryRun: boolean): Too
     };
   }
   return { tool: "tiktok.post.create", args: { ...postArgs, dry_run: dryRun } };
+}
+
+/** 直接投稿のときだけTikTokに渡す設定（下書きではアプリ側で設定する）。 */
+function directOptions(input: TikTokPostInput): Record<string, unknown> {
+  return {
+    privacy_level: input.privacyLevel,
+    disable_comment: !input.allowComment,
+    disable_duet: !input.allowDuet,
+    disable_stitch: !input.allowStitch,
+    brand_organic_toggle: input.commercial && input.yourBrand,
+    brand_content_toggle: input.commercial && input.brandedContent,
+  };
+}
+
+/** 投稿ボタンの近くに出す同意文言の種類（TikTokの規約へのリンクを出し分ける）。 */
+export function consentKind(input: TikTokPostInput): "music" | "branded" {
+  return input.commercial && input.brandedContent ? "branded" : "music";
 }

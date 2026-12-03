@@ -18,11 +18,17 @@ export function PostPreview({ input, accountName, preview }: PostPreviewProps) {
     ["動画URL", input.videoUrl.trim()],
     ...(input.title.trim() ? [["キャプション", input.title.trim()] as [string, string]] : []),
     ...(input.mode === "direct" ? [["公開範囲", PRIVACY_LABELS[input.privacyLevel] ?? input.privacyLevel] as [string, string]] : []),
+    ...(input.mode === "direct"
+      ? ([
+          ["許可する操作", [input.allowComment && "コメント", input.allowDuet && "デュエット", input.allowStitch && "スティッチ"].filter(Boolean).join("・") || "なし"],
+          ["開示", input.commercial ? [input.yourBrand && "あなたのブランド", input.brandedContent && "ブランドコンテンツ"].filter(Boolean).join("・") : "なし"],
+        ] as [string, string][])
+      : []),
     ["実行", input.scheduledAt ? `${formatDateTimeJa(new Date(input.scheduledAt).toISOString())} に予約` : "今すぐ"],
   ];
 
   return (
-    <Card className="border-brand-200 bg-brand-50/40" >
+    <Card className="border-brand-200 bg-brand-50/40">
       <p className="mb-4 font-mono text-[9px] tracking-[0.16em] text-[#857aab]">PREVIEW / まだ送信していません</p>
       <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-[120px_minmax(0,1fr)]" aria-label="投稿内容の確認">
         {rows.map(([label, value]) => (

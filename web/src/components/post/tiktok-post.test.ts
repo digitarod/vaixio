@@ -13,7 +13,20 @@ describe("tiktok-post", () => {
 
   it("builds a direct post with caption and privacy level", () => {
     const req = buildTikTokRequest({ ...EMPTY_INPUT, videoUrl: URL_, mode: "direct", title: "#kame", privacyLevel: "SELF_ONLY" }, false);
-    expect(req.args).toEqual({ mode: "direct", media_type: "video", video_url: URL_, title: "#kame", privacy_level: "SELF_ONLY", dry_run: false });
+    // ガイドラインどおり、操作の許可と商業目的の開示は既定でOFF
+    expect(req.args).toEqual({
+      mode: "direct",
+      media_type: "video",
+      video_url: URL_,
+      title: "#kame",
+      privacy_level: "SELF_ONLY",
+      disable_comment: true,
+      disable_duet: true,
+      disable_stitch: true,
+      brand_organic_toggle: false,
+      brand_content_toggle: false,
+      dry_run: false,
+    });
   });
 
   it("wraps the post in vaixio.post.schedule when a time is given", () => {
@@ -33,5 +46,9 @@ describe("tiktok-post", () => {
     expect(validateInput({ ...EMPTY_INPUT, videoUrl: URL_, mode: "direct" }, now)).toContain("公開範囲");
     expect(validateInput({ ...EMPTY_INPUT, videoUrl: URL_, scheduledAt: "2020-01-01T00:00" }, now)).toContain("未来");
     expect(validateInput({ ...EMPTY_INPUT, videoUrl: URL_, scheduledAt: "2030-01-01T00:00" }, now)).toBeUndefined();
+    const direct = { ...EMPTY_INPUT, videoUrl: URL_, mode: "direct" as const, privacyLevel: "SELF_ONLY" };
+    expect(validateInput({ ...direct, commercial: true }, now)).toContain("ブランド");
+    expect(validateInput({ ...direct, commercial: true, brandedContent: true }, now)).toContain("自分のみ");
+    expect(validateInput({ ...direct, commercial: true, yourBrand: true }, now)).toBeUndefined();
   });
 });

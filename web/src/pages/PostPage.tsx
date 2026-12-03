@@ -57,12 +57,21 @@ export function PostPage() {
       )}
       {state.kind === "ready" && (
         <div className="flex flex-col gap-8">
-          <p className="text-sm text-[#5c5663]">
-            投稿先: TikTok「{state.creator.creatorNickname ?? state.creator.creatorUsername ?? "連携済みアカウント"}」
-          </p>
+          <div className="flex items-center gap-3" aria-label="投稿先アカウント">
+            {state.creator.creatorAvatarUrl && (
+              <img src={state.creator.creatorAvatarUrl} alt="" className="h-11 w-11 rounded-full border border-[#e6e3eb] object-cover" />
+            )}
+            <div>
+              <p className="text-xs text-[#9a949f]">投稿先のTikTokアカウント</p>
+              <p className="text-sm font-medium text-[#211d27]">
+                {state.creator.creatorNickname ?? "連携済みアカウント"}
+                {state.creator.creatorUsername && <span className="ml-1.5 font-normal text-[#7c7683]">@{state.creator.creatorUsername}</span>}
+              </p>
+            </div>
+          </div>
           <TikTokPostForm
             accountName={state.creator.creatorNickname ?? state.creator.creatorUsername ?? "連携済みアカウント"}
-            privacyOptions={state.creator.privacyLevelOptions}
+            creator={state.creator}
             allowSchedule={state.canSchedule}
             onScheduled={() => setReloadKey((k) => k + 1)}
           />

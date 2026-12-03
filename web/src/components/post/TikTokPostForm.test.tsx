@@ -10,6 +10,8 @@ function mockFetch(responses: Array<{ status: number; body: unknown }>) {
   return fn;
 }
 
+const CREATOR = { creatorNickname: "Rod Digital", privacyLevelOptions: ["PUBLIC_TO_EVERYONE", "SELF_ONLY"], duetDisabled: true };
+
 const bodyOf = (fn: ReturnType<typeof vi.fn>, i: number) => JSON.parse(fn.mock.calls[i][1].body as string);
 
 describe("TikTokPostForm", () => {
@@ -21,7 +23,7 @@ describe("TikTokPostForm", () => {
       { status: 200, body: { ok: true, data: { publish_id: "v_inbox_1" } } },
     ]);
     const user = userEvent.setup();
-    render(<TikTokPostForm accountName="Rod Digital" privacyOptions={["SELF_ONLY"]} allowSchedule onScheduled={() => {}} />);
+    render(<TikTokPostForm accountName="Rod Digital" creator={CREATOR} allowSchedule onScheduled={() => {}} />);
 
     await user.type(screen.getByLabelText("動画URL"), "https://digitarod.com/wp-content/uploads/a.mp4");
     await user.click(screen.getByRole("button", { name: "内容を確認" }));
@@ -42,7 +44,7 @@ describe("TikTokPostForm", () => {
       { status: 403, body: { error: "NOT_ALLOWED", message: "非公開アカウントのみ", hint: "アカウントを非公開にしてください" } },
     ]);
     const user = userEvent.setup();
-    render(<TikTokPostForm accountName="Rod Digital" privacyOptions={["SELF_ONLY"]} allowSchedule onScheduled={() => {}} />);
+    render(<TikTokPostForm accountName="Rod Digital" creator={CREATOR} allowSchedule onScheduled={() => {}} />);
 
     await user.type(screen.getByLabelText("動画URL"), "https://digitarod.com/wp-content/uploads/a.mp4");
     await user.click(screen.getByRole("button", { name: "内容を確認" }));
@@ -54,7 +56,7 @@ describe("TikTokPostForm", () => {
   it("requires a new preview after the input changes, and blocks direct posts without privacy", async () => {
     const fetchMock = mockFetch([{ status: 200, body: { ok: true, data: { dry_run: true } } }]);
     const user = userEvent.setup();
-    render(<TikTokPostForm accountName="Rod Digital" privacyOptions={["SELF_ONLY"]} allowSchedule={false} onScheduled={() => {}} />);
+    render(<TikTokPostForm accountName="Rod Digital" creator={CREATOR} allowSchedule={false} onScheduled={() => {}} />);
 
     expect(screen.queryByLabelText("予約日時（任意）")).not.toBeInTheDocument();
     await user.type(screen.getByLabelText("動画URL"), "https://digitarod.com/wp-content/uploads/a.mp4");
@@ -66,5 +68,40 @@ describe("TikTokPostForm", () => {
     await user.click(screen.getByRole("button", { name: "内容を確認" }));
     expect(await screen.findByText("直接投稿では公開範囲を選んでください")).toBeInTheDocument();
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+  });
+
+  it("direct post: interactions default off, disabled ones are locked, disclosure and consent are shown", async () => {
+    const fetchMock = mockFetch([{ status: 200, body: { ok: true, data: { dry_run: true } } }]);
+    const user = userEvent.setup();
+    render(<TikTokPostForm accountName="Rod Digital" creator={CREATOR} allowSchedule={false} onScheduled={() => {}} />);
+
+    await user.type(screen.getByLabelText("動画URL"), "https://digitarod.com/wp-content/uploads/a.mp4");
+    expect(screen.getByLabelText("投稿する動画のプレビュー")).toHaveAttribute("src", "https://digitarod.com/wp-content/uploads/a.mp4");
+    await user.selectOptions(screen.getByLabelText("投稿方法"), "direct");
+    await user.selectOptions(screen.getByLabelText("公開範囲"), "PUBLIC_TO_EVERYONE");
+
+    expect(screen.getByLabelText("コメントを許可")).not.toBeChecked();
+    expect(screen.getByLabelText(/デュエットを許可/)).toBeDisabled();
+    await user.click(screen.getByLabelText("コメントを許可"));
+
+    await user.click(screen.getByLabelText(/商業目的のコンテンツです/));
+    await user.click(screen.getByRole("button", { name: "内容を確認" }));
+    expect(await screen.findByText(/どちらか|「あなたのブランド」か/, { selector: "[role=alert]" })).toBeInTheDocument();
+
+    await user.click(screen.getByLabelText(/ブランドコンテンツ/));
+    expect(screen.getByText(/有料パートナーシップ」のラベル/)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "内容を確認" }));
+
+    expect(await screen.findByRole("link", { name: "ブランドコンテンツポリシー" })).toBeInTheDocument();
+    expect(bodyOf(fetchMock, 0)).toMatchObject({
+      mode: "direct",
+      privacy_level: "PUBLIC_TO_EVERYONE",
+      disable_comment: false,
+      disable_duet: true,
+      disable_stitch: true,
+      brand_organic_toggle: false,
+      brand_content_toggle: true,
+      dry_run: true,
+    });
   });
 });

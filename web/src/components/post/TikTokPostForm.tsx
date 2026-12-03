@@ -1,18 +1,19 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
-import { callTool, describeToolError } from "../../api/tools";
+import { callTool, type CreatorInfo, describeToolError } from "../../api/tools";
 import { formatDateTimeJa } from "../../lib/format";
 import { Alert } from "../ui/Alert";
 import { Button } from "../ui/Button";
 import { Card } from "../ui/Card";
+import { ConsentNotice } from "./ConsentNotice";
 import { PostFields } from "./PostFields";
 import { PostPreview } from "./PostPreview";
 import { PublishStatus } from "./PublishStatus";
-import { buildTikTokRequest, EMPTY_INPUT, type TikTokPostInput, validateInput } from "./tiktok-post";
+import { buildTikTokRequest, consentKind, EMPTY_INPUT, type TikTokPostInput, validateInput } from "./tiktok-post";
 
 interface TikTokPostFormProps {
   accountName: string;
-  privacyOptions: string[];
+  creator: CreatorInfo;
   allowSchedule: boolean;
   /** 予約を登録したとき（予約一覧を再読み込みさせる） */
   onScheduled: () => void;
@@ -24,7 +25,7 @@ type Done = { kind: "published"; publishId: string } | { kind: "scheduled"; at: 
  * 2段階で実行する: 「内容を確認」= dry_run（TikTokには送らない）→「投稿する/予約する」= 本番。
  * 入力を変えたら確認をやり直させる（確認した内容と違うものが送られないように）。
  */
-export function TikTokPostForm({ accountName, privacyOptions, allowSchedule, onScheduled }: TikTokPostFormProps) {
+export function TikTokPostForm({ accountName, creator, allowSchedule, onScheduled }: TikTokPostFormProps) {
   const [input, setInput] = useState<TikTokPostInput>(EMPTY_INPUT);
   const [preview, setPreview] = useState<Record<string, unknown> | null>(null);
   const [done, setDone] = useState<Done | null>(null);
@@ -76,11 +77,12 @@ export function TikTokPostForm({ accountName, privacyOptions, allowSchedule, onS
   return (
     <Card>
       <form onSubmit={submit} noValidate className="flex flex-col gap-5">
-        <PostFields input={input} privacyOptions={privacyOptions} allowSchedule={allowSchedule} onChange={change} />
+        <PostFields input={input} creator={creator} allowSchedule={allowSchedule} onChange={change} />
         {preview && <PostPreview input={input} accountName={accountName} preview={preview} />}
         {error && <Alert variant="error">{error}</Alert>}
         {done?.kind === "published" && <PublishStatus publishId={done.publishId} />}
         {done?.kind === "scheduled" && <Alert variant="info">{formatDateTimeJa(done.at)} に予約しました。下の予約一覧で確認・取り消しができます。</Alert>}
+        {input.mode === "direct" && preview && <ConsentNotice kind={consentKind(input)} />}
         <div className="flex flex-wrap gap-3">
           {preview === null ? (
             <Button type="submit" isLoading={busy}>内容を確認</Button>

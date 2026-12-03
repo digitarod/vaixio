@@ -1,5 +1,8 @@
 import { useId } from "react";
+import type { CreatorInfo } from "../../api/tools";
 import { Field } from "../ui/Field";
+import { DirectPostOptions } from "./DirectPostOptions";
+import { VideoPreview } from "./VideoPreview";
 import { MODE_LABELS, type PostMode, PRIVACY_LABELS, type TikTokPostInput } from "./tiktok-post";
 
 const CONTROL =
@@ -8,14 +11,14 @@ const LABEL = "text-[13px] font-medium text-[#5c5663]";
 
 interface PostFieldsProps {
   input: TikTokPostInput;
-  privacyOptions: string[];
+  creator: CreatorInfo;
   /** 予約投稿ツールが許可されているときだけ予約日時欄を出す */
   allowSchedule: boolean;
   onChange: (next: TikTokPostInput) => void;
 }
 
 /** 投稿画面の入力欄。状態は持たず、親(TikTokPostForm)に変更を返すだけ。 */
-export function PostFields({ input, privacyOptions, allowSchedule, onChange }: PostFieldsProps) {
+export function PostFields({ input, creator, allowSchedule, onChange }: PostFieldsProps) {
   const ids = { mode: useId(), title: useId(), privacy: useId() };
   const set = (patch: Partial<TikTokPostInput>) => onChange({ ...input, ...patch });
 
@@ -31,6 +34,9 @@ export function PostFields({ input, privacyOptions, allowSchedule, onChange }: P
         value={input.videoUrl}
         onChange={(e) => set({ videoUrl: e.target.value })}
       />
+      {/^https:\/\/\S+\.\S+$/.test(input.videoUrl.trim()) && (
+        <VideoPreview url={input.videoUrl.trim()} maxDurationSec={creator.maxVideoPostDurationSec} />
+      )}
 
       <div className="flex flex-col gap-2">
         <label htmlFor={ids.mode} className={LABEL}>投稿方法</label>
@@ -51,12 +57,16 @@ export function PostFields({ input, privacyOptions, allowSchedule, onChange }: P
           <label htmlFor={ids.privacy} className={LABEL}>公開範囲</label>
           <select id={ids.privacy} className={CONTROL} value={input.privacyLevel} onChange={(e) => set({ privacyLevel: e.target.value })}>
             <option value="">選択してください</option>
-            {privacyOptions.map((level) => (
-              <option key={level} value={level}>{PRIVACY_LABELS[level] ?? level}</option>
+            {creator.privacyLevelOptions.map((level) => (
+              <option key={level} value={level} disabled={level === "SELF_ONLY" && input.brandedContent}>
+                {PRIVACY_LABELS[level] ?? level}
+              </option>
             ))}
           </select>
         </div>
       )}
+
+      {input.mode === "direct" && <DirectPostOptions input={input} creator={creator} set={set} />}
 
       <div className="flex flex-col gap-2">
         <label htmlFor={ids.title} className={LABEL}>キャプション（任意）</label>

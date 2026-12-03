@@ -34,7 +34,11 @@ export function describeToolError(err: unknown): string {
 export interface CreatorInfo {
   creatorNickname?: string;
   creatorUsername?: string;
+  creatorAvatarUrl?: string;
   privacyLevelOptions: string[];
+  commentDisabled?: boolean;
+  duetDisabled?: boolean;
+  stitchDisabled?: boolean;
   maxVideoPostDurationSec?: number;
 }
 
