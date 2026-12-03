@@ -9,7 +9,7 @@
 |---|---|---|
 | 1 | **利用規約（Terms of Service）のURL** → https://vixio.digitarod.com/terms?lang=en （日本語版は /terms） | 作成済み（文面の最終確認が必要） |
 | 2 | **プライバシーポリシーをVAIXIO/TikTok連携向けに**。現在の https://digitarod.com/privacy-policy-2 はサイト全般の内容で、TikTokから取得するデータの記載が無い → VAIXIO専用を https://vixio.digitarod.com/privacy?lang=en に作成 | 作成済み（文面の最終確認が必要） |
-| 3 | 審査担当者がログインして試せる **デモ用アカウント**（ダッシュボードのメール＋パスワード）。申請の補足欄に記載する | 未対応 |
+| 3 | 審査担当者がログインして試せる **デモ用アカウント** → 顧客 `demo`（`customers/demo/config.yaml`、連携済みアカウント無し）に `tiktok-review@digitarod.com` で登録済み。パスワードは運営者が保管（リポジトリに書かない）。申請の補足欄にログインURL https://vixio.digitarod.com/login と一緒に記載する | 作成済み |
 | 4 | デモ動画撮影時、投稿先TikTokアカウント（Rod Digital）を **非公開アカウント** にしておく（審査前は公開アカウントへ直接投稿できない） | 撮影時に対応 |
 | 5 | 直接投稿の運用方針: **直接（公開）投稿は人がダッシュボードの投稿画面で内容を確認した場合のみ**。AIエージェント（MCP/REST）からは下書き（inbox）を基本にする（下の「4. 注意点」） | 方針の決定が必要 |
 
@@ -59,6 +59,16 @@ video.publish は投稿画面で、本人が動画をプレビューし、公開
 実行前に取り消せる。
 
 > 「Tokens are stored encrypted」は確認済み（`core/auth-vault/token-store.ts` が AES-256-GCM で暗号化して保存）。
+
+## 3-1. 補足欄（Notes for reviewer）に書く文面（英語）
+
+```
+Test account for the VAIXIO dashboard:
+URL: https://vixio.digitarod.com/login
+Email: tiktok-review@digitarod.com
+Password: <demo password>
+After signing in, open "連携サービス" (Connections) and click "TikTokを連携する" (Connect TikTok) to connect a TikTok account, then open "投稿" (Post). The UI is in Japanese; the demo video has English subtitles for every step.
+```
 
 ## 4. 注意点（審査で問われやすいこと）
 
