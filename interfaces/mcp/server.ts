@@ -3,6 +3,7 @@ import { loadConnectors } from "../../core/registry/index.js";
 import { preloadAllCustomerConfigs } from "../../core/registry/customer-config.js";
 import { Router } from "../../core/router/index.js";
 import { mountDashboardApi } from "../dashboard-api/mount.js";
+import { mountDashboardTools } from "../dashboard-api/tool-routes.js";
 import { mountGoogleAuth } from "../dashboard-api/google-auth.js";
 import { mountInstagramOAuth } from "../oauth/instagram-connect.js";
 import { startInstagramTokenRefreshJob } from "../oauth/instagram-refresh-job.js";
@@ -34,6 +35,7 @@ async function main(): Promise<void> {
   mountFacebookPageOAuth(app);
   mountTikTokOAuth(app);
   mountDashboardApi(app);
+  mountDashboardTools(app, router);
   mountGoogleAuth(app);
   mountDashboardWeb(app);
   startInstagramTokenRefreshJob();

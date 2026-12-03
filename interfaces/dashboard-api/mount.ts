@@ -1,12 +1,9 @@
-import { parse, serialize } from "cookie";
-import type { Express, Request, Response } from "express";
+import type { Express, Response } from "express";
 import { listAuditEventsForCustomer } from "../../core/db/repositories/audit.js";
 import { findCustomerById } from "../../core/db/repositories/customers.js";
-import type { DashboardUserRecord } from "../../core/db/repositories/dashboard-users.js";
 import { listOAuthTokens } from "../../core/auth-vault/token-store.js";
-import { AuthError, loginDashboardUser, logoutDashboardUser, registerDashboardUser, resolveSession } from "./auth-service.js";
-
-const SESSION_COOKIE = "dashboard_session";
+import { AuthError, loginDashboardUser, logoutDashboardUser, registerDashboardUser } from "./auth-service.js";
+import { type AuthedRequest, readSessionCookie, requireAuth, SESSION_COOKIE, setSessionCookie } from "./session.js";
 
 /**
  * §B: 顧客セルフサービスダッシュボードの専用バックエンド。MCP/REST用のBearerトークン
@@ -80,40 +77,6 @@ export function mountDashboardApi(app: Express): void {
     const events = await listAuditEventsForCustomer(user.customerId, 50);
     res.json({ events });
   });
-}
-
-interface AuthedRequest extends Request {
-  dashboardUser: DashboardUserRecord;
-}
-
-async function requireAuth(req: Request, res: Response, next: () => void): Promise<void> {
-  const sessionId = readSessionCookie(req);
-  const user = sessionId ? await resolveSession(sessionId) : undefined;
-  if (!user) {
-    res.status(401).json({ error: "unauthorized" });
-    return;
-  }
-  (req as AuthedRequest).dashboardUser = user;
-  next();
-}
-
-function readSessionCookie(req: Request): string | undefined {
-  const header = req.header("cookie");
-  if (!header) return undefined;
-  return parse(header)[SESSION_COOKIE];
-}
-
-function setSessionCookie(res: Response, sessionId: string): void {
-  res.setHeader(
-    "Set-Cookie",
-    serialize(SESSION_COOKIE, sessionId, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      path: "/",
-      maxAge: 30 * 24 * 60 * 60,
-    }),
-  );
 }
 
 function handleAuthError(err: unknown, res: Response): void {
