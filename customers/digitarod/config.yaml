@@ -8,6 +8,9 @@ allowed_tools:
   - tiktok.creator.info
   - tiktok.post.create
   - tiktok.post.status
+  - vaixio.post.schedule
+  - vaixio.post.schedule.list
+  - vaixio.post.schedule.cancel
 credentials: {}
 confirm_policy:
   destructive: dry_run_first
