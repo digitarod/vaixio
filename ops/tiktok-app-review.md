@@ -19,7 +19,8 @@
 
 - **App name**: VAIXIO
 - **Category**: Business / Productivity（選択肢に合わせる）
-- **Description**（120文字以内。登録済み）
+- **Description**（120文字以内）:
+  `VAIXIO lets small businesses manage social posts from one dashboard: preview, post, schedule and send drafts to TikTok.`（119文字）
 - **Platform**: Web
 - **Website URL**: https://vixio.digitarod.com
 - **Terms of Service URL**: https://vixio.digitarod.com/terms?lang=en
@@ -68,6 +69,20 @@ URL: https://vixio.digitarod.com/login
 Email: tiktok-review@digitarod.com
 Password: <demo password>
 After signing in, open "連携サービス" (Connections) and click "TikTokを連携する" (Connect TikTok) to connect a TikTok account, then open "投稿" (Post). The UI is in Japanese; the demo video has English subtitles for every step.
+```
+
+## 3-2. 補足欄が無い場合（短縮版＋テストアカウント、971文字）
+
+申請フォームに Notes for reviewer 欄が無い場合は、3. の代わりにこれを「How do the products and scopes work」欄に貼る
+（1000文字制限にも収まる）。`<demo password>` は運営者が入力する。
+
+```
+VAIXIO (https://vixio.digitarod.com) is a web dashboard where small businesses manage their own social media posts. Each owner signs in and connects their own TikTok account with Login Kit.
+- user.info.basic: shows the connected account's avatar, name and username so the owner knows where they are posting.
+- video.upload: sends the owner's video to their TikTok inbox as a draft; they finish and publish it in the TikTok app.
+- video.publish: on the Post page the owner previews their video, chooses the privacy level (no default), Comment/Duet/Stitch (off by default) and commercial content disclosure, reviews a summary with the Music Usage Confirmation, then presses Post. A confirmed post can also be scheduled and cancelled before it runs. We show the status after posting.
+We only post content the owner selected and confirmed. Tokens are stored encrypted.
+Test account: https://vixio.digitarod.com/login / tiktok-review@digitarod.com / Password: <demo password>
 ```
 
 ## 4. 注意点（審査で問われやすいこと）
