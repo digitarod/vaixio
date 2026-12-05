@@ -19,6 +19,23 @@ export interface TikTokPostInput {
   commercial: boolean;
   yourBrand: boolean;
   brandedContent: boolean;
+  /** プレビューで読み取った動画の長さ（秒）。読めていなければ undefined */
+  videoDurationSec?: number;
+}
+
+/** TikTokのガイドラインで指定された、商業コンテンツの種類が未選択のときの説明文。 */
+export const COMMERCIAL_INCOMPLETE_HINT = "自分の宣伝か、第三者の宣伝か（または両方か）を選ぶ必要があります。";
+/** ブランドコンテンツ選択時に「自分のみ」が選べない理由（ガイドライン指定の文言）。 */
+export const BRANDED_NOT_PRIVATE_HINT = "ブランドコンテンツは非公開（自分のみ）に設定できません。";
+
+/** 商業コンテンツをONにしたのに種類を選んでいない（このとき投稿ボタンは押せない）。 */
+export function isCommercialIncomplete(input: TikTokPostInput): boolean {
+  return input.mode === "direct" && input.commercial && !input.yourBrand && !input.brandedContent;
+}
+
+/** 動画がアカウントの投稿可能な長さを超えている。 */
+export function isTooLong(input: TikTokPostInput, maxDurationSec?: number): boolean {
+  return input.videoDurationSec !== undefined && maxDurationSec !== undefined && input.videoDurationSec > maxDurationSec;
 }
 
 export const EMPTY_INPUT: TikTokPostInput = {
@@ -53,14 +70,15 @@ export interface ToolRequest {
 }
 
 /** 入力の問題を日本語で返す。問題なければ undefined。 */
-export function validateInput(input: TikTokPostInput, now: Date = new Date()): string | undefined {
+export function validateInput(input: TikTokPostInput, now: Date = new Date(), maxDurationSec?: number): string | undefined {
   if (!/^https:\/\/\S+$/.test(input.videoUrl.trim())) return "動画URLを https:// から始まる形で入力してください";
-  if (input.mode === "direct" && !input.privacyLevel) return "直接投稿では公開範囲を選んでください";
-  if (input.mode === "direct" && input.commercial && !input.yourBrand && !input.brandedContent) {
-    return "商業目的のコンテンツをONにした場合は「あなたのブランド」か「ブランドコンテンツ」を選んでください";
+  if (isTooLong(input, maxDurationSec)) {
+    return `動画が長すぎます（${Math.round(input.videoDurationSec ?? 0)}秒）。このアカウントで投稿できるのは${maxDurationSec}秒までです`;
   }
+  if (input.mode === "direct" && !input.privacyLevel) return "直接投稿では公開範囲を選んでください";
+  if (isCommercialIncomplete(input)) return COMMERCIAL_INCOMPLETE_HINT;
   if (input.mode === "direct" && input.brandedContent && input.privacyLevel === "SELF_ONLY") {
-    return "ブランドコンテンツは「自分のみ（非公開）」では投稿できません";
+    return BRANDED_NOT_PRIVATE_HINT;
   }
   if (input.scheduledAt) {
     const at = new Date(input.scheduledAt);

@@ -1,5 +1,5 @@
 import type { CreatorInfo } from "../../api/tools";
-import type { TikTokPostInput } from "./tiktok-post";
+import { COMMERCIAL_INCOMPLETE_HINT, type TikTokPostInput } from "./tiktok-post";
 
 interface DirectPostOptionsProps {
   input: TikTokPostInput;
@@ -58,7 +58,7 @@ export function DirectPostOptions({ input, creator, set }: DirectPostOptionsProp
             {label ? (
               <p className="text-xs text-brand-800">この動画には{label}のラベルが表示されます。</p>
             ) : (
-              <p className="text-xs text-amber-700">どちらか一方以上を選んでください。</p>
+              <p className="text-xs text-amber-700">{COMMERCIAL_INCOMPLETE_HINT}</p>
             )}
           </div>
         )}

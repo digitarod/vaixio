@@ -9,7 +9,16 @@ import { ConsentNotice } from "./ConsentNotice";
 import { PostFields } from "./PostFields";
 import { PostPreview } from "./PostPreview";
 import { PublishStatus } from "./PublishStatus";
-import { buildTikTokRequest, consentKind, EMPTY_INPUT, type TikTokPostInput, validateInput } from "./tiktok-post";
+import {
+  buildTikTokRequest,
+  COMMERCIAL_INCOMPLETE_HINT,
+  consentKind,
+  EMPTY_INPUT,
+  isCommercialIncomplete,
+  isTooLong,
+  type TikTokPostInput,
+  validateInput,
+} from "./tiktok-post";
 
 interface TikTokPostFormProps {
   accountName: string;
@@ -40,7 +49,7 @@ export function TikTokPostForm({ accountName, creator, allowSchedule, onSchedule
   }
 
   async function run(dryRun: boolean) {
-    const problem = validateInput(input);
+    const problem = validateInput(input, new Date(), creator.maxVideoPostDurationSec);
     if (problem) {
       setError(problem);
       return;
@@ -74,6 +83,14 @@ export function TikTokPostForm({ accountName, creator, allowSchedule, onSchedule
     void run(preview === null);
   }
 
+  // ガイドライン: 商業コンテンツをONにして種類が未選択なら投稿ボタンを押せなくし、理由をホバーで出す。
+  // 動画がアカウントの上限秒数を超える場合も先へ進めない。
+  const blockedReason = isCommercialIncomplete(input)
+    ? COMMERCIAL_INCOMPLETE_HINT
+    : isTooLong(input, creator.maxVideoPostDurationSec)
+      ? "動画がこのアカウントで投稿できる長さを超えています。"
+      : undefined;
+
   return (
     <Card>
       <form onSubmit={submit} noValidate className="flex flex-col gap-5">
@@ -85,10 +102,16 @@ export function TikTokPostForm({ accountName, creator, allowSchedule, onSchedule
         {input.mode === "direct" && preview && <ConsentNotice kind={consentKind(input)} />}
         <div className="flex flex-wrap gap-3">
           {preview === null ? (
-            <Button type="submit" isLoading={busy}>内容を確認</Button>
+            <span title={blockedReason}>
+              <Button type="submit" isLoading={busy} disabled={blockedReason !== undefined}>内容を確認</Button>
+            </span>
           ) : (
             <>
-              <Button type="submit" isLoading={busy}>{input.scheduledAt ? "予約する" : "投稿する"}</Button>
+              <span title={blockedReason}>
+                <Button type="submit" isLoading={busy} disabled={blockedReason !== undefined}>
+                  {input.scheduledAt ? "予約する" : "投稿する"}
+                </Button>
+              </span>
               <Button type="button" variant="ghost" disabled={busy} onClick={() => setPreview(null)}>修正する</Button>
             </>
           )}

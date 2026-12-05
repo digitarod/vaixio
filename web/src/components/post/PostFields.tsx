@@ -3,7 +3,7 @@ import type { CreatorInfo } from "../../api/tools";
 import { Field } from "../ui/Field";
 import { DirectPostOptions } from "./DirectPostOptions";
 import { VideoPreview } from "./VideoPreview";
-import { MODE_LABELS, type PostMode, PRIVACY_LABELS, type TikTokPostInput } from "./tiktok-post";
+import { BRANDED_NOT_PRIVATE_HINT, MODE_LABELS, type PostMode, PRIVACY_LABELS, type TikTokPostInput } from "./tiktok-post";
 
 const CONTROL =
   "rounded-xl border border-[#dedbe3] bg-[#fbfafc] px-3.5 py-3 text-sm text-[#211d27] outline-none transition-all focus:border-brand-400 focus:bg-white focus:ring-4 focus:ring-brand-100/70";
@@ -32,10 +32,14 @@ export function PostFields({ input, creator, allowSchedule, onChange }: PostFiel
         placeholder="https://digitarod.com/wp-content/uploads/....mp4"
         helperText="TikTokが取りに行ける公開URL（登録済みのドメイン配下）を指定します"
         value={input.videoUrl}
-        onChange={(e) => set({ videoUrl: e.target.value })}
+        onChange={(e) => set({ videoUrl: e.target.value, videoDurationSec: undefined })}
       />
       {/^https:\/\/\S+\.\S+$/.test(input.videoUrl.trim()) && (
-        <VideoPreview url={input.videoUrl.trim()} maxDurationSec={creator.maxVideoPostDurationSec} />
+        <VideoPreview
+          url={input.videoUrl.trim()}
+          maxDurationSec={creator.maxVideoPostDurationSec}
+          onDuration={(sec) => set({ videoDurationSec: sec })}
+        />
       )}
 
       <div className="flex flex-col gap-2">
@@ -58,11 +62,18 @@ export function PostFields({ input, creator, allowSchedule, onChange }: PostFiel
           <select id={ids.privacy} className={CONTROL} value={input.privacyLevel} onChange={(e) => set({ privacyLevel: e.target.value })}>
             <option value="">選択してください</option>
             {creator.privacyLevelOptions.map((level) => (
-              <option key={level} value={level} disabled={level === "SELF_ONLY" && input.brandedContent}>
+              <option
+                key={level}
+                value={level}
+                disabled={level === "SELF_ONLY" && input.brandedContent}
+                title={level === "SELF_ONLY" && input.brandedContent ? BRANDED_NOT_PRIVATE_HINT : undefined}
+              >
                 {PRIVACY_LABELS[level] ?? level}
+                {level === "SELF_ONLY" && input.brandedContent ? "（ブランドコンテンツでは選べません）" : ""}
               </option>
             ))}
           </select>
+          {input.brandedContent && <p className="text-xs text-[#9a949f]">{BRANDED_NOT_PRIVATE_HINT}</p>}
         </div>
       )}
 

@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { buildTikTokRequest, EMPTY_INPUT, validateInput } from "./tiktok-post";
+import {
+  buildTikTokRequest,
+  COMMERCIAL_INCOMPLETE_HINT,
+  EMPTY_INPUT,
+  isCommercialIncomplete,
+  isTooLong,
+  validateInput,
+} from "./tiktok-post";
 
 const URL_ = "https://digitarod.com/wp-content/uploads/a.mp4";
 
@@ -47,8 +54,26 @@ describe("tiktok-post", () => {
     expect(validateInput({ ...EMPTY_INPUT, videoUrl: URL_, scheduledAt: "2020-01-01T00:00" }, now)).toContain("未来");
     expect(validateInput({ ...EMPTY_INPUT, videoUrl: URL_, scheduledAt: "2030-01-01T00:00" }, now)).toBeUndefined();
     const direct = { ...EMPTY_INPUT, videoUrl: URL_, mode: "direct" as const, privacyLevel: "SELF_ONLY" };
-    expect(validateInput({ ...direct, commercial: true }, now)).toContain("ブランド");
+    expect(validateInput({ ...direct, commercial: true }, now)).toBe(COMMERCIAL_INCOMPLETE_HINT);
     expect(validateInput({ ...direct, commercial: true, brandedContent: true }, now)).toContain("自分のみ");
     expect(validateInput({ ...direct, commercial: true, yourBrand: true }, now)).toBeUndefined();
+  });
+
+  it("blocks videos longer than the creator's max duration", () => {
+    const now = new Date("2026-12-03T00:00:00Z");
+    const input = { ...EMPTY_INPUT, videoUrl: URL_, videoDurationSec: 61 };
+    expect(isTooLong(input, 60)).toBe(true);
+    expect(validateInput(input, now, 60)).toContain("60秒");
+    expect(validateInput({ ...input, videoDurationSec: 60 }, now, 60)).toBeUndefined();
+    // 長さが読めない／上限が不明なら止めない（TikTok側でも検証される）
+    expect(validateInput({ ...input, videoDurationSec: undefined }, now, 60)).toBeUndefined();
+    expect(validateInput(input, now, undefined)).toBeUndefined();
+  });
+
+  it("detects commercial disclosure without a type only for direct posts", () => {
+    const direct = { ...EMPTY_INPUT, mode: "direct" as const, commercial: true };
+    expect(isCommercialIncomplete(direct)).toBe(true);
+    expect(isCommercialIncomplete({ ...direct, yourBrand: true })).toBe(false);
+    expect(isCommercialIncomplete({ ...direct, mode: "inbox" })).toBe(false);
   });
 });

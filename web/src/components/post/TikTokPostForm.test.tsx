@@ -85,8 +85,10 @@ describe("TikTokPostForm", () => {
     await user.click(screen.getByLabelText("コメントを許可"));
 
     await user.click(screen.getByLabelText(/商業目的のコンテンツです/));
-    await user.click(screen.getByRole("button", { name: "内容を確認" }));
-    expect(await screen.findByText(/どちらか|「あなたのブランド」か/, { selector: "[role=alert]" })).toBeInTheDocument();
+    // ガイドライン: 種類が未選択のあいだは投稿ボタンを押せず、ホバーで理由が出る
+    const confirm = screen.getByRole("button", { name: "内容を確認" });
+    expect(confirm).toBeDisabled();
+    expect(confirm.parentElement).toHaveAttribute("title", "自分の宣伝か、第三者の宣伝か（または両方か）を選ぶ必要があります。");
 
     await user.click(screen.getByLabelText(/ブランドコンテンツ/));
     expect(screen.getByText(/有料パートナーシップ」のラベル/)).toBeInTheDocument();
