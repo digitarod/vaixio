@@ -36,6 +36,7 @@ Web経由で全く新規の顧客が自己登録してMCPまで即座に使え�
 | `GET /me` | Cookie | `{email, customerSlug}`。未認証は401 |
 | `GET /connections` | Cookie | 自分の顧客に紐づくOAuth連携一覧（`{platform, accountName, expiresAt}[]`。**アクセストークン本体は絶対に返さない**） |
 | `GET /audit` | Cookie | 直近50件の監査イベント（`audit_events`由来、新しい順） |
+| `GET /tools`・`POST /tools/:toolName` | Cookie | 投稿画面用のツール実行（Router経由）。詳細は `specs/dashboard-post.md` |
 
 ### エラーレスポンス形
 

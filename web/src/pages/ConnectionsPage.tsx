@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { fetchConnections } from "../api/client";
 import type { Connection } from "../api/types";
 import { useAuth } from "../auth/AuthContext";
+import { ConnectResultBanner } from "../components/connections/ConnectResultBanner";
 import { ConnectionsList } from "../components/connections/ConnectionsList";
 import { PageHeader } from "../components/layout/PageHeader";
 import { Alert } from "../components/ui/Alert";
@@ -34,6 +35,7 @@ export function ConnectionsPage() {
         title="連携サービス"
         description="事業で使うサービスを接続し、AIエージェントが安全に行動できる環境を整えます。"
       />
+      <ConnectResultBanner />
       {error ? (
         <Alert variant="error">{error}</Alert>
       ) : connections === null ? (

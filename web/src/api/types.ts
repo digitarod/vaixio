@@ -10,6 +10,8 @@ export interface Connection {
   platform: string;
   accountName?: string;
   expiresAt: string | null;
+  /** trueならアクセストークンはサーバーが自動更新する(expiresAtは連携の期限ではない) */
+  autoRefresh?: boolean;
 }
 
 export interface ConnectionsResponse {

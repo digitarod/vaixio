@@ -67,6 +67,23 @@ OAuthで自己連携できる」自前の仕組みに切り替え済み（Zernio
       E2E2件で検証済み。実際のGoogle Cloud OAuthクライアントでの本番確認は未実施
       （`GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET`の発行が必要、`.env.example`参照）
 
+## P8: TikTokコネクタ（顧客要望。仕様: `specs/tiktok-connector.md`）
+
+Blotato型（VAIXIOが監査済みのTikTokアプリを1つ持ち、顧客はOAuthで連携するだけ）を目指す。
+core変更は不要の見込み（`OAuthTokenRecord.refreshToken`は追加済み）。
+
+- [x] 仕様書 `specs/tiktok-connector.md`（2026-11-29）
+- [ ] TikTok Developerでアプリ作成・Login Kit/Content Posting API追加・リダイレクトURI登録・メディア置き場ドメインの所有確認（ユーザー作業）
+- [x] `npm run new-connector tiktok` から開始し、`manifest.json`と`schemas/*.json`を3ツール分書く
+- [x] `connectors/tiktok/token.ts`: 呼び出しの都度リフレッシュ＋入れ替わるrefresh_tokenの保存＋顧客単位の直列化（テスト付き）
+- [x] `interfaces/oauth/tiktok-connect.ts` と `interfaces/mcp/server.ts` への登録
+- [x] `tiktok.creator.info` / `tiktok.post.create`（inbox→directの順） / `tiktok.post.status`
+- [x] エラー正規化（spec のエラー表どおり）
+- [x] fixtureテスト・OAuthテスト・`npm run docs:gen`・lint/boundaries/core-freezeグリーン
+- [ ] 非公開のテスト用TikTokアカウントでsmoke（inbox画像投稿→status確認）
+- [x] ダッシュボードの接続一覧とweb/の連携リンク（E2Eテスト追加。E2Eは要Postgresのため未実行、CIで確認）
+- [ ] フェーズ2: `specs/tiktok-post-approval.md`（監査要件の承認画面）→ 実装 → TikTok監査申請
+
 ## 未着手（founderからの要望、範囲確認待ち）
 
 - [ ] **LP**: VAIXIO自体の紹介ランディングページ（`web/`の顧客ダッシュボードとは別物の想定）

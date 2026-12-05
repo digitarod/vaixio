@@ -10,16 +10,19 @@ const BASE = "/dashboard-api";
 export class ApiError extends Error {
   readonly status: number;
   readonly code: string;
+  /** ツール実行エラー時のみ: サーバーが返す説明と「次に何をすべきか」 */
+  readonly detail?: { message?: string; hint?: string };
 
-  constructor(status: number, code: string) {
+  constructor(status: number, code: string, detail?: { message?: string; hint?: string }) {
     super(code);
     this.name = "ApiError";
     this.status = status;
     this.code = code;
+    this.detail = detail;
   }
 }
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
+export async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`${BASE}${path}`, {
     ...init,
     credentials: "include",
@@ -45,7 +48,11 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
       body && typeof body === "object" && "error" in body && typeof (body as { error: unknown }).error === "string"
         ? (body as { error: string }).error
         : "UNKNOWN_ERROR";
-    throw new ApiError(res.status, code);
+    const pick = (key: string) => {
+      const value = body && typeof body === "object" ? (body as Record<string, unknown>)[key] : undefined;
+      return typeof value === "string" ? value : undefined;
+    };
+    throw new ApiError(res.status, code, { message: pick("message"), hint: pick("hint") });
   }
 
   return body as T;

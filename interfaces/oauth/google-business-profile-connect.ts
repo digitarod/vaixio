@@ -1,9 +1,7 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
 import type { Express } from "express";
 import { saveOAuthToken } from "../../core/auth-vault/token-store.js";
 import { loadCustomerConfig } from "../../core/registry/customer-config.js";
-
-const STATE_TTL_MS = 10 * 60 * 1000;
+import { invalidStateResult, redirectToConnections, returnHostOf, signState, verifyState } from "./oauth-flow.js";
 
 /**
  * Googleビジネスプロフィール連携。顧客はここのURLをブラウザで開いてGoogleアカウントで
@@ -26,7 +24,7 @@ export function mountGoogleBusinessProfileOAuth(app: Express): void {
       return;
     }
 
-    const state = signState(customer);
+    const state = signState(customer, returnHostOf(req));
     const url = new URL("https://accounts.google.com/o/oauth2/v2/auth");
     url.searchParams.set("client_id", requireEnv("GOOGLE_BUSINESS_PROFILE_CLIENT_ID"));
     url.searchParams.set("redirect_uri", callbackUrl());
@@ -42,23 +40,27 @@ export function mountGoogleBusinessProfileOAuth(app: Express): void {
   app.get("/oauth/google-business-profile/callback", async (req, res) => {
     const code = String(req.query.code ?? "");
     const state = String(req.query.state ?? "");
-    const customer = verifyState(state);
+    const verified = verifyState(state);
+    const back = verified?.returnHost;
+    const platform = "google_business_profile";
 
     if (req.query.error) {
-      res.status(400).send(`Google authorization was denied: ${String(req.query.error_description ?? req.query.error)}`);
+      const reason = String(req.query.error_description ?? req.query.error);
+      redirectToConnections(res, { ok: false, platform, message: `Googleでの許可がキャンセルされました: ${reason}` }, back);
       return;
     }
-    if (!code || !customer) {
-      res.status(400).send("invalid or expired oauth state");
+    if (!code || !verified) {
+      redirectToConnections(res, invalidStateResult(platform), back);
       return;
     }
+    const { customer } = verified;
 
     try {
       const tokens = await exchangeCodeForTokens(code);
       if (!tokens.refresh_token) {
-        res.status(502).send(
-          "Googleからrefresh_tokenを取得できませんでした。既に一度連携済みのアカウントの場合、Googleアカウントの権限設定からVAIXIOへのアクセスを一度取り消してから再度お試しください。",
-        );
+        const message =
+          "Googleからrefresh_tokenを取得できませんでした。既に一度連携済みのアカウントの場合、Googleアカウントの権限設定からVAIXIOへのアクセスを一度取り消してから再度お試しください。";
+        redirectToConnections(res, { ok: false, platform, message }, back);
         return;
       }
       const account = await fetchFirstAccount(tokens.access_token);
@@ -74,11 +76,10 @@ export function mountGoogleBusinessProfileOAuth(app: Express): void {
         expiresAt: new Date(Date.now() + tokens.expires_in * 1000).toISOString(),
       });
 
-      res.send(
-        `Googleビジネスプロフィール「${account.accountName ?? account.accountId}」を ${customer} に連携しました。このタブは閉じて構いません。`,
-      );
+      redirectToConnections(res, { ok: true, platform, accountName: account.accountName ?? account.accountId }, back);
     } catch (err) {
-      res.status(502).send(`Googleビジネスプロフィール連携に失敗しました: ${err instanceof Error ? err.message : String(err)}`);
+      const message = `Googleビジネスプロフィール連携に失敗しました: ${err instanceof Error ? err.message : String(err)}`;
+      redirectToConnections(res, { ok: false, platform, message }, back);
     }
   });
 }
@@ -93,26 +94,7 @@ function requireEnv(name: string): string {
   return value;
 }
 
-function signState(customer: string): string {
-  const payload = `${customer}.${Date.now()}`;
-  const sig = createHmac("sha256", requireEnv("OAUTH_STATE_SECRET")).update(payload).digest("base64url");
-  return `${payload}.${sig}`;
-}
 
-function verifyState(state: string): string | undefined {
-  const parts = state.split(".");
-  if (parts.length !== 3) return undefined;
-  const [customer, tsRaw, sig] = parts;
-  const payload = `${customer}.${tsRaw}`;
-  const expected = createHmac("sha256", requireEnv("OAUTH_STATE_SECRET")).update(payload).digest("base64url");
-  const a = Buffer.from(sig);
-  const b = Buffer.from(expected);
-  if (a.length !== b.length || !timingSafeEqual(a, b)) return undefined;
-
-  const ts = Number(tsRaw);
-  if (!Number.isFinite(ts) || Date.now() - ts > STATE_TTL_MS) return undefined;
-  return customer;
-}
 
 async function exchangeCodeForTokens(
   code: string,
