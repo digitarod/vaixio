@@ -2,6 +2,8 @@ import { z } from "zod";
 import { resolveCredential } from "../../core/auth-vault/index.js";
 import type { ToolInvocationResult } from "../../core/domain/schemas.js";
 import type { Connector, ConnectorContext, HealthStatus } from "../../core/ports/connector.js";
+import { ContentSaveArgs, saveContent } from "./content.js";
+import { MessageReplyArgs, replyMessage } from "./reply.js";
 
 /**
  * LINEコネクタ。顧客ごとのチャネルアクセストークン(vault://<customer>/line)を使う。
@@ -33,6 +35,10 @@ const adapter: Connector = {
         return sendMessage(MessageSendArgs.parse(args), ctx);
       case "line.profile.get":
         return getProfile(ProfileGetArgs.parse(args), ctx);
+      case "line.content.save":
+        return saveContent(ContentSaveArgs.parse(args), ctx);
+      case "line.message.reply":
+        return replyMessage(MessageReplyArgs.parse(args), ctx);
       default:
         return {
           ok: false,

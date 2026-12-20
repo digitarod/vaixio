@@ -1,0 +1,14 @@
+{
+  "type": "object",
+  "properties": {
+    "account_id": { "type": "string", "pattern": "^[0-9]+$", "description": "google_business_profile.location.list で得たaccountId" },
+    "location_id": { "type": "string", "pattern": "^[0-9]+$", "description": "google_business_profile.location.list で得たlocationId" },
+    "photo_url": { "type": "string", "format": "uri", "description": "追加する写真の公開HTTPS URL。Googleが取りに来る" },
+    "dry_run": {
+      "type": "boolean",
+      "description": "destructive:true のため router が必須化する（confirm_policy: dry_run_first）。true の場合Googleへは送信せずプレビューのみ返す"
+    }
+  },
+  "required": ["account_id", "location_id", "photo_url"],
+  "additionalProperties": false
+}

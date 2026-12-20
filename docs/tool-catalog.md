@@ -134,6 +134,90 @@
 }
 ```
 
+### `google_business_profile.post.create`
+
+ビジネス拠点に投稿（ローカル投稿・最新情報）を作成する。写真は公開URLで1枚まで
+
+- destructive: true
+- inputSchema:
+```json
+{
+  "type": "object",
+  "properties": {
+    "account_id": {
+      "type": "string",
+      "pattern": "^[0-9]+$",
+      "description": "google_business_profile.location.list で得たaccountId"
+    },
+    "location_id": {
+      "type": "string",
+      "pattern": "^[0-9]+$",
+      "description": "google_business_profile.location.list で得たlocationId"
+    },
+    "summary": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1500,
+      "description": "投稿本文（最大1500文字）"
+    },
+    "photo_url": {
+      "type": "string",
+      "format": "uri",
+      "description": "投稿に付ける写真の公開HTTPS URL（1枚）。Googleが取りに来る"
+    },
+    "dry_run": {
+      "type": "boolean",
+      "description": "destructive:true のため router が必須化する（confirm_policy: dry_run_first）。true の場合Googleへは送信せずプレビューのみ返す"
+    }
+  },
+  "required": [
+    "account_id",
+    "location_id",
+    "summary"
+  ],
+  "additionalProperties": false
+}
+```
+
+### `google_business_profile.photo.add`
+
+ビジネスプロフィールの「写真」に画像を追加する（カテゴリ: その他/ADDITIONAL）
+
+- destructive: true
+- inputSchema:
+```json
+{
+  "type": "object",
+  "properties": {
+    "account_id": {
+      "type": "string",
+      "pattern": "^[0-9]+$",
+      "description": "google_business_profile.location.list で得たaccountId"
+    },
+    "location_id": {
+      "type": "string",
+      "pattern": "^[0-9]+$",
+      "description": "google_business_profile.location.list で得たlocationId"
+    },
+    "photo_url": {
+      "type": "string",
+      "format": "uri",
+      "description": "追加する写真の公開HTTPS URL。Googleが取りに来る"
+    },
+    "dry_run": {
+      "type": "boolean",
+      "description": "destructive:true のため router が必須化する（confirm_policy: dry_run_first）。true の場合Googleへは送信せずプレビューのみ返す"
+    }
+  },
+  "required": [
+    "account_id",
+    "location_id",
+    "photo_url"
+  ],
+  "additionalProperties": false
+}
+```
+
 ## instagram
 
 ### `instagram.post.create`
@@ -247,6 +331,93 @@
   },
   "required": [
     "userId"
+  ],
+  "additionalProperties": false
+}
+```
+
+### `line.content.save`
+
+LINEで受け取った画像メッセージをContent APIで取得し、Instagram/Googleビジネスプロフィールが取りに来られる期限付きの公開URLを発行する（JPEG/PNG、10MBまで）
+
+- destructive: false
+- inputSchema:
+```json
+{
+  "type": "object",
+  "properties": {
+    "message_id": {
+      "type": "string",
+      "pattern": "^[0-9]+$",
+      "description": "LINE Webhookのmessageイベントで受け取った画像メッセージのid"
+    },
+    "ttl_minutes": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10080,
+      "description": "公開URLの有効期限（分）。省略時48時間。最長7日"
+    }
+  },
+  "required": [
+    "message_id"
+  ],
+  "additionalProperties": false
+}
+```
+
+### `line.message.reply`
+
+Webhookで受け取ったreply tokenでテキストを返信する（通数を消費しない）。クイックリプライボタンを付けられる
+
+- destructive: true
+- inputSchema:
+```json
+{
+  "type": "object",
+  "properties": {
+    "reply_token": {
+      "type": "string",
+      "description": "Webhookイベントで受け取ったreplyToken（一度だけ・短時間のみ有効）"
+    },
+    "message": {
+      "type": "string",
+      "description": "返信するテキストメッセージ",
+      "maxLength": 5000
+    },
+    "quick_reply": {
+      "type": "array",
+      "maxItems": 13,
+      "description": "クイックリプライボタン。postback_dataを指定するとpostbackアクション、無ければtextを送るメッセージアクション",
+      "items": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "maxLength": 20
+          },
+          "postback_data": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "label"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "dry_run": {
+      "type": "boolean",
+      "description": "destructive:true のため router が必須化する（confirm_policy: dry_run_first）。true の場合 LINE へは送信せずプレビューのみ返す"
+    }
+  },
+  "required": [
+    "reply_token",
+    "message"
   ],
   "additionalProperties": false
 }

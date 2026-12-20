@@ -24,6 +24,7 @@
 - [instagram-connector.md](./instagram-connector.md) — Instagram投稿コネクタ + OAuth連携
 - [line-connector.md](./line-connector.md) — LINEメッセージ送信コネクタ
 - [google-business-profile-connector.md](./google-business-profile-connector.md) — Googleビジネスプロフィール連携（拠点一覧・口コミ取得/返信）
+- [line-image-crosspost.md](./line-image-crosspost.md) — LINEで受け取った写真をInstagram・Googleビジネスプロフィールへ投稿（Webhook受信・LINE上での確認・カルーセル）
 - [facebook-page-connector.md](./facebook-page-connector.md) — Facebookページ投稿コネクタ
 - [tiktok-connector.md](./tiktok-connector.md) — TikTok投稿コネクタ + OAuth連携（フェーズ1。監査用の承認画面はフェーズ2）
 - [oauth-connect-redirect.md](./oauth-connect-redirect.md) — OAuth連携後にダッシュボードの連携ページへ戻して結果を表示する

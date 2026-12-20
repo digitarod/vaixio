@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { ToolInvocationResult } from "../../core/domain/schemas.js";
 import type { Connector, ConnectorContext, HealthStatus } from "../../core/ports/connector.js";
+import { addPhoto, createLocalPost, PhotoAddArgs, PostCreateArgs } from "./posts.js";
 import { requireConnectedToken, resolveFreshAccessToken } from "./token.js";
 
 /**
@@ -79,6 +80,10 @@ const adapter: Connector = {
         return listReviews(ReviewListArgs.parse(args), ctx);
       case "google_business_profile.review.reply":
         return replyToReview(ReviewReplyArgs.parse(args), ctx);
+      case "google_business_profile.post.create":
+        return createLocalPost(PostCreateArgs.parse(args), ctx);
+      case "google_business_profile.photo.add":
+        return addPhoto(PhotoAddArgs.parse(args), ctx);
       default:
         return {
           ok: false,

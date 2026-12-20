@@ -1,4 +1,5 @@
 import { createMcpExpressApp } from "@modelcontextprotocol/sdk/server/express.js";
+import express from "express";
 import { loadConnectors } from "../../core/registry/index.js";
 import { preloadAllCustomerConfigs } from "../../core/registry/customer-config.js";
 import { Router } from "../../core/router/index.js";
@@ -11,6 +12,9 @@ import { mountGoogleBusinessProfileOAuth } from "../oauth/google-business-profil
 import { mountFacebookPageOAuth } from "../oauth/facebook-page-connect.js";
 import { mountTikTokOAuth } from "../oauth/tiktok-connect.js";
 import { startScheduledPostsJob } from "../scheduler/scheduled-posts-job.js";
+import { startMediaCleanupJob } from "../scheduler/media-cleanup-job.js";
+import { mountMedia } from "../media/mount.js";
+import { mountLineWebhook } from "../webhooks/line-webhook.js";
 import { mountRest } from "../rest/mount.js";
 import { mountDashboardWeb } from "./mount-dashboard-web.js";
 import { mountMcp } from "./mount.js";
@@ -37,12 +41,20 @@ async function main(): Promise<void> {
   mountDashboardApi(app);
   mountDashboardTools(app, router);
   mountGoogleAuth(app);
+  mountMedia(app);
   mountDashboardWeb(app);
   startInstagramTokenRefreshJob();
   startScheduledPostsJob(router);
+  startMediaCleanupJob();
+
+  // LINE Webhookは署名検証に生のボディが要るため、express.json() が全体にかかった app より前段で受ける
+  // （specs/line-image-crosspost.md §2）。それ以外のリクエストはそのまま app に渡す。
+  const root = express();
+  mountLineWebhook(root, router);
+  root.use(app);
 
   const port = Number(process.env.PORT ?? 3000);
-  app.listen(port, host);
+  root.listen(port, host);
 }
 
 main().catch((err) => {

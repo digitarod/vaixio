@@ -1,0 +1,35 @@
+{
+  "type": "object",
+  "properties": {
+    "reply_token": {
+      "type": "string",
+      "description": "Webhookイベントで受け取ったreplyToken（一度だけ・短時間のみ有効）"
+    },
+    "message": {
+      "type": "string",
+      "description": "返信するテキストメッセージ",
+      "maxLength": 5000
+    },
+    "quick_reply": {
+      "type": "array",
+      "maxItems": 13,
+      "description": "クイックリプライボタン。postback_dataを指定するとpostbackアクション、無ければtextを送るメッセージアクション",
+      "items": {
+        "type": "object",
+        "properties": {
+          "label": { "type": "string", "maxLength": 20 },
+          "postback_data": { "type": "string", "maxLength": 300 },
+          "text": { "type": "string", "maxLength": 300 }
+        },
+        "required": ["label"],
+        "additionalProperties": false
+      }
+    },
+    "dry_run": {
+      "type": "boolean",
+      "description": "destructive:true のため router が必須化する（confirm_policy: dry_run_first）。true の場合 LINE へは送信せずプレビューのみ返す"
+    }
+  },
+  "required": ["reply_token", "message"],
+  "additionalProperties": false
+}

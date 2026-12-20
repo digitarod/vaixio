@@ -1,0 +1,18 @@
+{
+  "type": "object",
+  "properties": {
+    "message_id": {
+      "type": "string",
+      "pattern": "^[0-9]+$",
+      "description": "LINE Webhookのmessageイベントで受け取った画像メッセージのid"
+    },
+    "ttl_minutes": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10080,
+      "description": "公開URLの有効期限（分）。省略時48時間。最長7日"
+    }
+  },
+  "required": ["message_id"],
+  "additionalProperties": false
+}
