@@ -100,3 +100,18 @@ export const linePostDrafts = pgTable("line_post_drafts", {
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
 });
+
+/**
+ * ダッシュボード登録用の招待（specs/customer-access.md §1）。1回限り・期限付き。
+ * トークン本体は保存せず、SHA-256ハッシュだけを持つ。
+ */
+export const dashboardInvites = pgTable("dashboard_invites", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  customerId: uuid("customer_id")
+    .notNull()
+    .references(() => customers.id),
+  tokenHash: text("token_hash").notNull().unique(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  usedAt: timestamp("used_at", { withTimezone: true }),
+});

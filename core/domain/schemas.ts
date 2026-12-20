@@ -98,6 +98,8 @@ export type LineInboundConfig = z.infer<typeof LineInboundConfig>;
  */
 export const CustomerConfig = z.object({
   customer: z.string(),
+  /** 画面に出す店名。顧客ID(customer)とは独立に変更できる（specs/customer-access.md §3）。 */
+  display_name: z.string().min(1).optional(),
   mcp_path: z.string(),
   allowed_tools: z.array(z.string()),
   credentials: z.record(z.string(), z.string()).default({}),
