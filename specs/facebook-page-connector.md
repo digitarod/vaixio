@@ -13,7 +13,7 @@ Instagramコネクタで確立したOAuth連携パターン（顧客はブラウ
 ### 認証
 
 - Facebook Login（`pages_show_list`, `pages_manage_posts`, `pages_read_engagement`スコープ）。
-  `GET /oauth/facebook-page/start?customer=<name>`をブラウザで開くだけで連携が完了する
+  （ダッシュボードへのログインが必要、`specs/customer-access.md` §2）`GET /oauth/facebook-page/start?customer=<name>`をブラウザで開くだけで連携が完了する
   （`interfaces/oauth/facebook-page-connect.ts`）。
 - ユーザーアクセストークンを短期→長期に交換した後、`/me/accounts`で管理ページ一覧を取得し、
   **最初の1件のページアクセストークン**を保存する（複数ページの選択UIは今回スコープ外。

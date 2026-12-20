@@ -19,6 +19,8 @@ COPY core ./core
 COPY connectors ./connectors
 COPY interfaces ./interfaces
 COPY customers ./customers
+# 運用コマンド（invite:create / db:migrate）をコンテナ内で実行できるようにする。
+COPY scripts ./scripts
 COPY --from=web-build /app/web/dist ./web/dist
 
 EXPOSE 3000

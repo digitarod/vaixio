@@ -21,7 +21,7 @@
 | パス | 内容 |
 |---|---|
 | `/login` | メール・パスワードでログイン。認証済みなら自動的に`/connections`へ |
-| `/register` | お客様ID・メール・パスワード（確認あり）で新規登録。エラーは`errorMessages.ts`で日本語化 |
+| `/register` | 招待リンク（`/register#invite=...`）から開き、メール・パスワード（確認あり）で新規登録。招待が無い・無効ならフォームを出さず案内だけ表示（`specs/customer-access.md`）。エラーは`errorMessages.ts`で日本語化 |
 | `/connections` | 連携済みプラットフォーム一覧＋「Instagramを連携する」ボタン（既存の`/oauth/instagram/start?customer=<slug>`への通常リンク。SPA側でOAuthフローを再実装しない）。有効期限が近い/切れている連携は警告表示 |
 | `/audit` | 直近の監査イベント一覧テーブル（成功=緑/失敗=赤、dry_runバッジ） |
 | `*` | 404ページ |

@@ -23,7 +23,7 @@ try/catchで囲み、失敗は握りつぶす。
 
 ### テーブル
 
-- **customers**: `id(uuid)`, `slug(unique)`, `display_name`, timestamps。
+- **customers**: `id(uuid)`, `slug(unique)`, `display_name`（config.yamlの`display_name`）, timestamps。
   `core/registry/customer-config.ts`が`config.yaml`を読み込むたびにupsertする。
   サーバー起動時に`customers/`配下を全件先読みして射影する
   （`preloadAllCustomerConfigs()`。一度もMCP/REST経由で呼ばれたことのない顧客が
@@ -35,6 +35,8 @@ try/catchで囲み、失敗は握りつぶす。
 - **audit_events**: `id`, `customer_id(fk)`, `tool_name`, `args_digest`, `result`,
   `dry_run`, `latency_ms`, `raw(jsonb)`, `occurred_at`。`core/telemetry/audit.ts`が
   JSONL書き込み直後に射影する。
+- **dashboard_invites**: `id`, `customer_id(fk)`, `token_hash(unique)`, `expires_at`（発行から7日）, `used_at`。
+  ダッシュボード登録用の招待（`specs/customer-access.md` §1）。Postgresが真実の源。
 - **line_post_drafts**: `id`, `customer_id(fk)`, `sender_id`（LINE userId）, `status`, `caption`,
   `media(jsonb)`, `results(jsonb)`, `expires_at`（作成から24時間）, timestamps。
   LINEで受け取った写真の投稿下書き（`specs/line-image-crosspost.md` §8）。

@@ -65,6 +65,14 @@ export function connectionsPageUrl(result: ConnectResult, returnHost?: string): 
   return url.toString();
 }
 
+/** 同じコールバックを、連携を開始したホストで開き直すURL。許可されていないホストなら undefined。 */
+export function callbackUrlOnHost(originalUrl: string, returnHost: string): string | undefined {
+  if (!isAllowedReturnHost(returnHost)) return undefined;
+  const base = new URL(requireEnv("VAIXIO_PUBLIC_BASE_URL"));
+  base.host = returnHost;
+  return new URL(originalUrl, base).toString();
+}
+
 export function redirectToConnections(res: Response, result: ConnectResult, returnHost?: string): void {
   res.redirect(connectionsPageUrl(result, returnHost));
 }

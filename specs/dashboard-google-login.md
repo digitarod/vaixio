@@ -12,12 +12,11 @@
 
 ### OAuthフロー（Google OpenID Connect、Authorization Codeフロー）
 
-1. `GET /dashboard-api/auth/google/start?customer_slug=<slug省略可>`
-   - 新規登録目的で使う場合は `customer_slug` を付ける（既存の`customers`テーブルに
-     存在する顧客のみ有効。§dashboard-api.md の登録スコープ制約と同じ）。
-   - 既存ユーザーのログインだけが目的なら `customer_slug` は不要。
+1. `GET /dashboard-api/auth/google/start?invite=<招待トークン、省略可>`
+   - 新規登録目的で使う場合は招待トークンを `invite` に付ける（`specs/customer-access.md` §1）。
+   - 既存ユーザーのログインだけが目的なら `invite` は不要。
    - CSRF対策の`state`（HMAC署名＋10分TTL、Instagram連携時と同じ方式）に
-     `customer_slug`（あれば）を埋め込み、
+     招待トークンのハッシュ（あれば）を埋め込み、
      `https://accounts.google.com/o/oauth2/v2/auth` にリダイレクトする。
      スコープ: `openid email profile`。
 2. `GET /dashboard-api/auth/google/callback`
@@ -28,10 +27,9 @@
      a. `google_id`(=`sub`)が既存の`dashboard_users`に一致 → そのままログイン（セッション発行）
      b. 一致しないが`email`が既存の`dashboard_users`に一致 → そのアカウントに`google_id`を
         紐付けて（アカウント統合）ログイン
-     c. どちらにも一致せず、`state`に有効な`customer_slug`が含まれる → 新規`dashboard_users`
+     c. どちらにも一致せず、`state`に有効な招待が含まれる（招待を消費する） → 新規`dashboard_users`
         作成（`password_hash`は無し）してログイン
-     d. どちらにも一致せず`customer_slug`も無い → 400エラー「先に新規登録画面からお客様IDを
-        指定して登録してください」
+     d. どちらにも一致せず有効な招待も無い → 400エラー（担当者に招待リンクの発行を依頼するよう案内する）
    - 成功時はダッシュボードの`/connections`にリダイレクト（既存のダッシュボードSPAへの
      フルページ遷移。Instagram連携完了時と同じパターン）。
 
@@ -44,7 +42,7 @@
 ### フロントエンド（web/）
 
 - ログイン画面・登録画面の両方に「Googleでログイン」ボタンを追加。
-  登録画面のボタンはお客様ID入力欄の値を`customer_slug`として`/auth/google/start`に付与する
+  登録画面のボタンは招待リンクのトークンを`invite`として`/auth/google/start`に付与する
   （フォーム送信ではなく通常のリンク遷移。Instagramの連携ボタンと同じ、フルページ遷移パターン）。
 - 既存のメール＋パスワードのフォームはそのまま残す（併存、どちらでもログイン可能にする）。
 

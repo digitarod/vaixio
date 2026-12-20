@@ -31,6 +31,8 @@ export default defineConfig({
       // ローカルの.envにVAIXIO_ALLOWED_HOSTSが残っていると127.0.0.1への接続が403になる事故が
       // 実際に起きたため、E2E実行時は明示的に空にして常にlocalhostのデフォルト許可を使う。
       VAIXIO_ALLOWED_HOSTS: "",
+      // 連携の本人確認（specs/customer-access.md §2）の結果画面への戻り先。
+      VAIXIO_PUBLIC_BASE_URL: `http://127.0.0.1:${PORT}`,
     },
   },
 });

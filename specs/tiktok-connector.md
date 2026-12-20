@@ -30,7 +30,7 @@ TikTok Content Posting APIには次の大きな制約がある。設計はこれ
 
 ### 認証（OAuth: TikTok Login Kit for Web）
 
-- 顧客はブラウザで `GET /oauth/tiktok/start?customer=<slug>` を開き、TikTokでログイン・許可するだけで連携が完了する
+- 顧客はダッシュボードにログインした状態で（`specs/customer-access.md` §2） `GET /oauth/tiktok/start?customer=<slug>` を開き、TikTokでログイン・許可するだけで連携が完了する
   （Instagram・Googleビジネスプロフィールと同じ体験。`interfaces/oauth/tiktok-connect.ts`）。
   `customer`は`customers/<slug>/config.yaml`が存在する既存顧客のみ有効。
 - フロー:

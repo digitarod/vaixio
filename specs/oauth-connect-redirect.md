@@ -30,7 +30,6 @@ Instagram / Facebookページ / Googleビジネスプロフィール / TikTok �
 
 ## 既知の制約
 
-- ダッシュボードにログインしていない状態でAIエージェント等から連携URLを開いた場合、戻り先の
-  `/connections` はログイン画面に転送され、結果メッセージは表示されない（連携自体は保存済みで、
-  ログイン後の連携一覧には表示される）。
+- 連携の開始・完了にはダッシュボードへのログインが必要（`specs/customer-access.md` §2）。未ログインで連携URLを開くと
+  ログイン画面に転送される。
 - ダッシュボードのGoogleログイン（`interfaces/dashboard-api/google-auth.ts`）は対象外（独自のstateを持つ）。

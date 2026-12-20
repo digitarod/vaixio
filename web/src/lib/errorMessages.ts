@@ -4,7 +4,7 @@
  * (例: "パスワードは10文字以上にしてください")、辞書に無いものはそのまま表示する。
  */
 const KNOWN_ERRORS: Record<string, string> = {
-  CUSTOMER_NOT_FOUND: "そのお客様IDはまだ登録されていません。担当者にご確認ください",
+  INVITE_INVALID: "この招待リンクは無効か、期限切れ・使用済みです。担当者に新しい招待リンクを依頼してください",
   EMAIL_TAKEN: "このメールアドレスは既に登録されています",
   INVALID_CREDENTIALS: "メールアドレスまたはパスワードが正しくありません",
   unauthorized: "セッションの有効期限が切れました。もう一度ログインしてください",

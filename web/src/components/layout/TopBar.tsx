@@ -28,7 +28,12 @@ export function TopBar() {
               <span className="grid h-8 w-8 place-items-center rounded-full bg-[#f0eef6] text-xs font-semibold text-brand-700">
                 {user.email.slice(0, 1).toUpperCase()}
               </span>
-              <span className="max-w-44 truncate text-xs text-[#706a78]">{user.email}</span>
+              <div className="max-w-44">
+                {user.customerName && (
+                  <p className="truncate text-xs font-semibold text-[#3f3a46]">{user.customerName}</p>
+                )}
+                <p className="truncate text-xs text-[#706a78]">{user.email}</p>
+              </div>
             </div>
           )}
           <Button variant="secondary" onClick={handleLogout}>ログアウト</Button>

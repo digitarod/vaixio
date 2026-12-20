@@ -13,7 +13,7 @@ VAIXIO「発信」パッケージに、Googleビジネスプロフィール（�
 ### 認証
 
 - Google OAuth2（`https://www.googleapis.com/auth/business.manage`スコープ）。Instagramと同様に
-  顧客はブラウザで`GET /oauth/google-business-profile/start?customer=<name>`を開いてGoogleアカウントで
+  顧客はダッシュボードにログインした状態で（`specs/customer-access.md` §2）`GET /oauth/google-business-profile/start?customer=<name>`を開いてGoogleアカウントで
   ログインするだけで連携が完了する（`interfaces/oauth/google-business-profile-connect.ts`）。
 - Googleのアクセストークンは**約1時間で失効する**。Instagramの長期トークン(60日)とは前提が大きく異なり、
   12時間おきの定期ジョブでは間に合わないため、定期リフレッシュジョブは持たない。代わりに

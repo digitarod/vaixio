@@ -4,6 +4,8 @@
 export interface MeResponse {
   email: string;
   customerSlug: string | undefined;
+  /** 画面に出す店名（未設定なら顧客ID） */
+  customerName?: string;
 }
 
 export interface Connection {

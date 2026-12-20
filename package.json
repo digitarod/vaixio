@@ -13,6 +13,8 @@
     "start": "tsx --env-file-if-exists=.env interfaces/mcp/server.ts",
     "docs:gen": "tsx scripts/generate-docs.ts",
     "new-connector": "tsx tools/scaffold/new-connector.ts",
+    "new-customer": "tsx tools/scaffold/new-customer.ts",
+    "invite:create": "tsx --env-file-if-exists=.env scripts/create-invite.ts",
     "lint": "eslint .",
     "check:boundaries": "tsx scripts/check-boundaries.ts",
     "check:core-freeze": "tsx scripts/check-core-freeze.ts",

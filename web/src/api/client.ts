@@ -66,14 +66,18 @@ export function login(email: string, password: string): Promise<{ email: string 
   return request("/auth/login", { method: "POST", body: JSON.stringify({ email, password }) });
 }
 
+export function fetchInvite(inviteToken: string): Promise<{ customerName: string }> {
+  return request("/auth/invite", { method: "POST", body: JSON.stringify({ invite_token: inviteToken }) });
+}
+
 export function register(
-  customerSlug: string,
+  inviteToken: string,
   email: string,
   password: string,
 ): Promise<{ email: string }> {
   return request("/auth/register", {
     method: "POST",
-    body: JSON.stringify({ customer_slug: customerSlug, email, password }),
+    body: JSON.stringify({ invite_token: inviteToken, email, password }),
   });
 }
 

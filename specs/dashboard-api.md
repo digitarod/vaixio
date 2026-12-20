@@ -17,7 +17,8 @@ founderが逐一問い合わせ対応しなくて済むセルフサービス化�
 
 ### 登録スコープ（v1の意図的な制約）
 
-顧客側の新規登録は**「既に`customers/<name>/config.yaml`がコミット済みの既存顧客」限定**。
+顧客側の新規登録は**「既に`customers/<name>/config.yaml`がコミット済みの既存顧客」限定**で、
+運用者が発行した招待リンクが必要（`specs/customer-access.md`）。
 Web経由で全く新規の顧客が自己登録してMCPまで即座に使えるようになる機能（フル
 セルフプロビジョニング）は**スコープ外**。理由: Router/Registryは今も`config.yaml`を
 唯一の許可判定の真実の源としており、DB上に`customers`レコードが（射影として）
@@ -30,10 +31,11 @@ Web経由で全く新規の顧客が自己登録してMCPまで即座に使え�
 
 | メソッド・パス | 認証 | 概要 |
 |---|---|---|
-| `POST /auth/register` | 不要 | `{customer_slug, email, password}`。password 10文字未満は400。`customer_slug`が`customers`テーブルに無ければ404 `CUSTOMER_NOT_FOUND`。emailが既存なら409 `EMAIL_TAKEN`。成功時201＋Cookie発行 |
+| `POST /auth/register` | 不要 | `{invite_token, email, password}`。password 10文字未満は400。招待が不明・期限切れ・使用済みなら404 `INVITE_INVALID`。emailが既存なら409 `EMAIL_TAKEN`。成功時201＋Cookie発行 |
+| `POST /auth/invite` | 不要 | `{invite_token}` → `{customerName}`。招待元の店名の表示用（消費しない）。無効なら404 `INVITE_INVALID` |
 | `POST /auth/login` | 不要 | `{email, password}`。不一致は401 `INVALID_CREDENTIALS`（存在有無を区別しない文言） |
 | `POST /auth/logout` | Cookie | セッション削除。204 |
-| `GET /me` | Cookie | `{email, customerSlug}`。未認証は401 |
+| `GET /me` | Cookie | `{email, customerSlug, customerName}`。未認証は401 |
 | `GET /connections` | Cookie | 自分の顧客に紐づくOAuth連携一覧（`{platform, accountName, expiresAt}[]`。**アクセストークン本体は絶対に返さない**） |
 | `GET /audit` | Cookie | 直近50件の監査イベント（`audit_events`由来、新しい順） |
 | `GET /tools`・`POST /tools/:toolName` | Cookie | 投稿画面用のツール実行（Router経由）。詳細は `specs/dashboard-post.md` |

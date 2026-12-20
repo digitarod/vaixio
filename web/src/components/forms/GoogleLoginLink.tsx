@@ -1,15 +1,15 @@
 interface GoogleLoginLinkProps {
-  /** 登録画面から使う場合のみ渡す。新規アカウント作成の対象顧客を伝える。 */
-  customerSlug?: string;
+  /** 登録画面から使う場合のみ渡す。 */
+  inviteToken?: string;
 }
 
 /**
  * 実際のOAuthフローはバックエンド(interfaces/dashboard-api/google-auth.ts)が担う。
  * ここではただの通常リンクとしてフルページ遷移させるだけ(InstagramConnectLinkと同じ方針)。
  */
-export function GoogleLoginLink({ customerSlug }: GoogleLoginLinkProps) {
-  const href = customerSlug
-    ? `/dashboard-api/auth/google/start?customer_slug=${encodeURIComponent(customerSlug)}`
+export function GoogleLoginLink({ inviteToken }: GoogleLoginLinkProps) {
+  const href = inviteToken
+    ? `/dashboard-api/auth/google/start?invite=${encodeURIComponent(inviteToken)}`
     : "/dashboard-api/auth/google/start";
 
   return (

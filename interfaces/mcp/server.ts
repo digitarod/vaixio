@@ -6,6 +6,7 @@ import { Router } from "../../core/router/index.js";
 import { mountDashboardApi } from "../dashboard-api/mount.js";
 import { mountDashboardTools } from "../dashboard-api/tool-routes.js";
 import { mountGoogleAuth } from "../dashboard-api/google-auth.js";
+import { mountConnectGuard } from "../oauth/connect-guard.js";
 import { mountInstagramOAuth } from "../oauth/instagram-connect.js";
 import { startInstagramTokenRefreshJob } from "../oauth/instagram-refresh-job.js";
 import { mountGoogleBusinessProfileOAuth } from "../oauth/google-business-profile-connect.js";
@@ -34,6 +35,8 @@ async function main(): Promise<void> {
 
   mountMcp(app, router);
   mountRest(app, router);
+  // 各プラットフォームのstart/callbackより必ず前に置く（specs/customer-access.md §2）。
+  mountConnectGuard(app);
   mountInstagramOAuth(app);
   mountGoogleBusinessProfileOAuth(app);
   mountFacebookPageOAuth(app);

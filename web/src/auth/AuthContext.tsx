@@ -4,6 +4,7 @@ import { ApiError, fetchMe, logout as apiLogout } from "../api/client";
 export interface AuthUser {
   email: string;
   customerSlug: string | undefined;
+  customerName?: string;
 }
 
 type AuthStatus = "loading" | "authenticated" | "anonymous";
@@ -25,7 +26,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const refresh = useCallback(async () => {
     try {
       const me = await fetchMe();
-      setUser({ email: me.email, customerSlug: me.customerSlug });
+      setUser({ email: me.email, customerSlug: me.customerSlug, customerName: me.customerName });
       setStatus("authenticated");
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) {

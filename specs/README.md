@@ -32,6 +32,7 @@
 - [legal-pages.md](./legal-pages.md) — 利用規約・プライバシーポリシーの公開ページ（/terms, /privacy、日英）
 - [scheduled-posts.md](./scheduled-posts.md) — 予約投稿(vaixio.post.schedule): AIエージェントによる未来時刻でのツール実行
 - [database.md](./database.md) — Postgresスキーマとデータの真実の源の方針
+- [customer-access.md](./customer-access.md) — 顧客IDと店名の分離・招待制の登録・SNS連携の本人確認
 - [dashboard-api.md](./dashboard-api.md) — 顧客セルフサービスダッシュボードのバックエンドAPI
 - [dashboard-google-login.md](./dashboard-google-login.md) — ダッシュボードのGoogleログイン
 - [web-dashboard.md](./web-dashboard.md) — ダッシュボードSPA(web/)

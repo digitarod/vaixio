@@ -1,5 +1,7 @@
 import { mkdir, readdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { closeDb } from "../core/db/client.js";
+import { loadCustomerConfig } from "../core/registry/customer-config.js";
 import { loadConnectors } from "../core/registry/index.js";
 import { Router } from "../core/router/index.js";
 
@@ -60,13 +62,19 @@ async function main(): Promise<void> {
 
 async function listCustomers(): Promise<string[]> {
   try {
-    return await readdir(join(process.cwd(), "customers"));
+    const ids = await readdir(join(process.cwd(), "customers"));
+    return await Promise.all(
+      ids.map(async (id) => {
+        const displayName = (await loadCustomerConfig(id))?.display_name;
+        return displayName ? `${id}（${displayName}）` : id;
+      }),
+    );
   } catch {
     return [];
   }
 }
 
-main().catch((err) => {
+main().finally(closeDb).catch((err) => {
   process.stderr.write(`docs:gen failed: ${String(err)}\n`);
   process.exit(1);
 });
