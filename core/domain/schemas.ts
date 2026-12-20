@@ -75,6 +75,25 @@ export const ConfirmPolicy = z.enum(["dry_run_first", "none"]);
 export type ConfirmPolicy = z.infer<typeof ConfirmPolicy>;
 
 /**
+ * LINEで受け取った画像をInstagram/GBPへ投稿する機能の顧客設定（specs/line-image-crosspost.md）。
+ * セクションが無い顧客ではLINE Webhookは存在しないのと同じ扱い。
+ */
+export const LineCrosspostTarget = z.enum(["instagram", "google_business_profile"]);
+export type LineCrosspostTarget = z.infer<typeof LineCrosspostTarget>;
+
+export const LineInboundConfig = z
+  .object({
+    allowed_senders: z.array(z.string().min(1)).default([]),
+    targets: z.array(LineCrosspostTarget).min(1),
+    google_business_profile: z.object({ account_id: z.string().min(1), location_id: z.string().min(1) }).optional(),
+    confirm: z.enum(["line", "none"]).default("line"),
+  })
+  .refine((v) => !v.targets.includes("google_business_profile") || v.google_business_profile !== undefined, {
+    message: "targets に google_business_profile を含む場合は google_business_profile.account_id/location_id が必須です",
+  });
+export type LineInboundConfig = z.infer<typeof LineInboundConfig>;
+
+/**
  * customers/<name>/config.yaml の形。顧客専用MCPサーバーの実体。
  */
 export const CustomerConfig = z.object({
@@ -86,6 +105,7 @@ export const CustomerConfig = z.object({
     destructive: ConfirmPolicy,
   }),
   audit: z.boolean().default(true),
+  line_inbound: LineInboundConfig.optional(),
 });
 export type CustomerConfig = z.infer<typeof CustomerConfig>;
 
