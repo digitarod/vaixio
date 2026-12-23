@@ -128,7 +128,7 @@ describe("LINE → Instagram/GBP crosspost through the real Router", () => {
     expect(draft?.results).toEqual([
       { target: "instagram", ok: true, id: "ig-media-9" },
       { target: "google_business_profile", ok: true, id: "accounts/111/locations/222/localPosts/1" },
-      { target: "google_business_profile_photos", ok: true, message: "1枚を追加しました" },
+      { target: "google_business_profile_photos", ok: true, message: "1枚をGoogleマップのお店の「写真」に追加しました" },
     ]);
     expect(draft?.status).toBe("posted");
 
@@ -147,5 +147,6 @@ describe("LINE → Instagram/GBP crosspost through the real Router", () => {
     expect(replies[1].messages[0].quickReply.items[0].action).toMatchObject({ type: "postback", label: "投稿する" });
     const push = requests.find((r) => r.url.endsWith("/message/push"));
     expect(JSON.parse(push!.body!).to).toBe("Ustaff");
+    expect(JSON.parse(push!.body!).messages[0].text).toContain("Googleの投稿の中には表示されません");
   });
 });
