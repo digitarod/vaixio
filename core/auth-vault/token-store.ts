@@ -2,6 +2,7 @@ import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { OAuthTokenRecord } from "../domain/schemas.js";
+import { getEncryptionKey } from "./secret-box.js";
 
 const storePath = join(process.cwd(), "data", "oauth-tokens.enc.json");
 
@@ -15,20 +16,6 @@ type StoreShape = Record<string, OAuthTokenRecord>;
 
 function keyOf(customer: string, platform: string): string {
   return `${customer}:${platform}`;
-}
-
-function getEncryptionKey(): Buffer {
-  const raw = process.env.VAULT_ENCRYPTION_KEY;
-  if (!raw) {
-    throw new Error(
-      "VAULT_ENCRYPTION_KEY が未設定です。`openssl rand -base64 32` などで32byteの鍵を生成して設定してください",
-    );
-  }
-  const key = Buffer.from(raw, "base64");
-  if (key.length !== 32) {
-    throw new Error("VAULT_ENCRYPTION_KEY は base64 エンコードされた32byteの鍵である必要があります");
-  }
-  return key;
 }
 
 async function readStore(): Promise<StoreShape> {
