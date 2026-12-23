@@ -1,8 +1,8 @@
-import { EFFECTIVE_DATE, type LegalDocument } from "./legal-types";
+import { EFFECTIVE_DATE, type LegalDocument, PRIVACY_REVISED_DATE } from "./legal-types";
 
 export const PRIVACY_EN: LegalDocument = {
   title: "VAIXIO Privacy Policy",
-  updated: `Effective date: ${EFFECTIVE_DATE}`,
+  updated: `Effective date: ${EFFECTIVE_DATE} / Last revised: ${PRIVACY_REVISED_DATE}`,
   intro:
     'DIGITAROD ("we", "us") operates VAIXIO (https://vaixio.digitarod.com, the "Service"), a dashboard that helps businesses manage their social media posting. This policy explains how we handle information about our users.',
   sections: [
@@ -14,6 +14,8 @@ export const PRIVACY_EN: LegalDocument = {
         "Information from TikTok: open_id, display name and avatar via Login Kit (user.info.basic); available privacy levels, whether comments/duets/stitches are allowed, and maximum video duration via the Content Posting API creator_info endpoint; and the processing status of your posts (publish_id and status).",
         "Post information: the URLs of the videos or images you choose, captions, privacy and interaction settings, commercial content disclosure, and scheduled times.",
         "Activity log: the actions run in the Service (tool name, result, time and duration). Secrets such as tokens and passwords are masked before they are logged.",
+        "If you use posting from LINE: the channel secret, channel access token and account name of the LINE Official Account you register; the LINE user ID and display name of each person registered as staff; the photos and captions those staff send; and the results of the posts.",
+        "Messages sent to your LINE Official Account: because of how LINE works, messages from people who are not registered staff also reach our server. We do not store their content or use it for posts. Only when such a person sends a photo, we may record their LINE user ID in our server logs to help check your settings (we do not retrieve the photo).",
       ],
     },
     {
@@ -22,6 +24,7 @@ export const PRIVACY_EN: LegalDocument = {
         "To post, send drafts to, or schedule posts on the accounts you connected, only as you instruct in the Service.",
         "To show which account you are posting to (name and avatar) and which post settings are available.",
         "To show you the status of your posts and your activity history.",
+        "To publish photos and captions sent by registered staff on LINE to the services you selected, and to reply on LINE with confirmations and results.",
         "To operate and maintain the Service, prevent abuse, and respond to your inquiries.",
       ],
       paragraphs: [
@@ -32,12 +35,14 @@ export const PRIVACY_EN: LegalDocument = {
       heading: "3. Storage and security",
       paragraphs: [
         "Access tokens and other credentials are stored on servers we manage, encrypted with AES-256-GCM. All traffic is encrypted with HTTPS. Dashboard sessions use httpOnly cookies.",
+        "Photos received from LINE are made temporarily available at a hard-to-guess URL so that the destination services can load them. The URL stops working after the retention period below.",
       ],
     },
     {
       heading: "4. Sharing",
       paragraphs: [
         "To publish content as you instruct, we send the necessary information to the connected platform (TikTok, Meta or Google). We use a hosting provider to store data on our behalf. We do not otherwise disclose personal information to third parties unless required by law.",
+        "For posting from LINE, we send the necessary information to the LINE service, provided by LY Corporation, in order to deliver confirmation and result messages.",
       ],
     },
     {
@@ -45,6 +50,8 @@ export const PRIVACY_EN: LegalDocument = {
       items: [
         "Tokens for connected accounts are kept until you disconnect the account or ask us to delete them.",
         "You can revoke VAIXIO's access to TikTok at any time in the TikTok app under Settings and privacy > Security > Apps and services permissions. After you revoke access, we can no longer use the token.",
+        "Photos received from LINE are deleted about 24 hours after posting. If you cancel, they are deleted at that time; if the process is left unfinished, they are deleted about 24 hours after it began. In no case are they kept for more than 7 days.",
+        "Your LINE channel secret, channel access token and staff list are deleted when you disconnect LINE on the LINE settings page of the dashboard. You can also remove staff individually. Records of posts made from LINE (sender's user ID, caption and result) are kept until you ask us to delete them.",
         "To delete your account, connected account data or activity history, contact us using the form below. We will delete the data within 30 days after verifying your identity.",
       ],
     },

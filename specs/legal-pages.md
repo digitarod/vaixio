@@ -10,9 +10,12 @@
 - プライバシーポリシーには、TikTokから取得するデータ（`user.info.basic` の open_id・表示名・アイコン、
   `creator_info` の投稿設定、投稿の処理状況）と、その用途・暗号化保存（AES-256-GCM）・第三者提供の有無・
   連携解除方法・削除依頼の窓口を明記する。
+- LINEからの投稿で扱う情報（キー、スタッフのユーザーID・表示名、写真と投稿文、スタッフ以外のメッセージの扱い）と
+  保存期間も明記する。保存期間は `specs/line-image-crosspost.md` §9 の動作と一致させる。
 - 運営者は DIGITAROD、問い合わせ窓口は digitarod.com のお問い合わせフォーム。
 - 本文は `web/src/pages/legal/{terms,privacy}-{ja,en}.ts`（データ）、表示は `LegalPage.tsx`。
-  内容を変えたら制定日（`legal-types.ts` の `EFFECTIVE_DATE`）も更新する。
+  プライバシーポリシーの内容を変えたら改定日（`legal-types.ts` の `PRIVACY_REVISED_DATE`）を更新する。
+  制定日（`EFFECTIVE_DATE`）は変えない。
 
 ## 既知の制約
 
