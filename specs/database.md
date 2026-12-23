@@ -17,6 +17,8 @@
 | 顧客のダッシュボードログイン情報 | **Postgresが真実の源** | `dashboard_users` / `dashboard_sessions` |
 | LINEで受け取った写真の投稿下書き | **Postgresが真実の源** | `line_post_drafts`（DB未接続ならLINE Webhookは503） |
 
+`logs/`は`docker-compose.yml`の`vaixio_logs`ボリュームに置き、コンテナを作り直しても残す。
+
 「ベストエフォート射影」とは: DB未接続・DB障害が発生しても、MCP/RESTのレスポンス
 パス（実際のツール呼び出し）は絶対に壊れないという意味。射影書き込みは必ず
 try/catchで囲み、失敗は握りつぶす。

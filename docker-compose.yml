@@ -18,6 +18,8 @@ services:
       - ./customers:/app/customers:ro
       - ./connectors:/app/connectors:ro
       - vaixio_data:/app/data
+      # ログと監査ログ（監査ログはJSONLが真実の源）。無いとコンテナを作り直すたびに消える。
+      - vaixio_logs:/app/logs
     # 本番は既存 Traefik（触らない）配下に vaixio サービスとして参加させる想定。
     # ローカル確認用にポートを直接公開している。
 
@@ -41,3 +43,4 @@ services:
 volumes:
   vaixio_pgdata:
   vaixio_data:
+  vaixio_logs:
