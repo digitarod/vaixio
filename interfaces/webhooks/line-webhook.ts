@@ -91,7 +91,8 @@ export function mountLineWebhook(app: Express, router: Router, options: LineWebh
           if (managedBy === "dashboard" && (await tryRegisterSender(router, customer, id, event))) return;
           if (!allowed.has(event.userId)) {
             if (event.kind === "image") {
-              await log({ trace_id: "line_webhook", customer, phase: "line_webhook_sender_not_allowed", message: `userId=${event.userId}` });
+              // お店のお客様かもしれないので、送信者のIDは残さない（privacy-ja.ts §1）
+              await log({ trace_id: "line_webhook", customer, phase: "line_webhook_sender_not_allowed" });
             }
           } else if (inbound) {
             await handle(customer, id, inbound, event);

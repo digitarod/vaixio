@@ -83,8 +83,8 @@ line_inbound:
 - 対象は`source.type: "user"`（1対1トーク）かつ`source.userId`が`allowed_senders`に含まれるもののみ。
   グループ・トークルームのイベント、許可外ユーザーのイベントは**保存も返信もせず無視**する
   （そのLINE公式アカウントを一般のお客様が使っていても影響しない）。
-  - 許可外ユーザーから画像が届いた場合だけ、運用者が`allowed_senders`に登録できるよう
-    `log()`に`phase: line_webhook_sender_not_allowed`と`userId`を記録する。
+  - 許可外ユーザーから画像が届いた場合だけ、調査用に`log()`へ`phase: line_webhook_sender_not_allowed`を記録する。
+    お店のお客様かもしれないため、送信者の`userId`は**記録しない**。スタッフの登録はダッシュボードの登録コードで行う。
 - 扱うイベント: `message`（`image` / `text`）と`postback`。それ以外（follow、スタンプ、動画など）は無視する。
   - 動画、および外部コンテンツ（`contentProvider.type: external`）の画像はv1では対象外（「写真を送ってください」と返信する）。
 
