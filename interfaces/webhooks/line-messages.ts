@@ -75,9 +75,9 @@ function targetLines(count: number, caption: string, config: LineInboundConfig):
     lines.push(`・Instagram：写真${count}枚${count >= 2 ? "（カルーセル投稿）" : ""}`);
   }
   if (config.targets.includes("google_business_profile")) {
-    if (caption === "") lines.push(`・Googleビジネスプロフィール：投稿文が無いため、写真${count}枚を「写真」に追加のみ`);
+    if (caption === "") lines.push(`・Googleビジネスプロフィール：投稿文が無いため投稿は作らず、写真${count}枚をGoogleマップのお店の「写真」に追加`);
     else if (count === 1) lines.push("・Googleビジネスプロフィール：写真1枚で投稿");
-    else lines.push(`・Googleビジネスプロフィール：1枚目で投稿、残り${count - 1}枚を「写真」に追加`);
+    else lines.push(`・Googleビジネスプロフィール：1枚目を投稿文と一緒に投稿。残り${count - 1}枚はGoogleマップのお店の「写真」に追加（Googleの投稿に付けられる写真は1枚のため）`);
   }
   return lines;
 }
@@ -122,6 +122,11 @@ export function resultMessage(results: LineDraftResult[]): string {
     const label = TARGET_LABELS[r.target] ?? r.target;
     const detail = r.ok ? (r.message ?? "投稿しました") : `失敗（${ERROR_LABELS[r.error_code ?? "UNKNOWN"] ?? ERROR_LABELS.UNKNOWN}）`;
     lines.push(`・${label}：${detail}`);
+  }
+  // 残りの写真が投稿の中に見当たらず迷わないよう、載った場所を補足する。
+  if (results.some((r) => r.target === "google_business_profile_photos" && r.ok)) {
+    const hasPost = results.some((r) => r.target === "google_business_profile" && r.ok);
+    lines.push("", `※${hasPost ? "追加した写真は、Googleの投稿の中には表示されません。" : ""}お店の「写真」に表示されるまで時間がかかることがあります。`);
   }
   return lines.join("\n");
 }

@@ -60,7 +60,7 @@ async function addPhotos(
     if (result.ok) added += 1;
     else lastError = { code: result.error.code, message: result.error.message };
   }
-  if (!lastError) return { target: "google_business_profile_photos", ok: true, message: `${added}枚を追加しました` };
+  if (!lastError) return { target: "google_business_profile_photos", ok: true, message: `${added}枚をGoogleマップのお店の「写真」に追加しました` };
   return {
     target: "google_business_profile_photos",
     ok: false,

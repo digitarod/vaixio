@@ -94,7 +94,7 @@ describe("LINE image crosspost flow", () => {
     expect(t.draft()?.status).toBe("awaiting_confirm");
     const confirm = t.replies()[1];
     expect(confirm.message).toContain("Instagram：写真3枚（カルーセル投稿）");
-    expect(confirm.message).toContain("1枚目で投稿、残り2枚を「写真」に追加");
+    expect(confirm.message).toContain("残り2枚はGoogleマップのお店の「写真」に追加");
     expect(confirm.message).toContain("冬の新メニューです");
     expect(t.calls.some((c) => c.tool === "instagram.post.create")).toBe(false);
 
@@ -162,7 +162,7 @@ describe("LINE image crosspost flow", () => {
     await t.send(image("1", { id: "s", index: 1, total: 2 }));
     await t.send(image("2", { id: "s", index: 2, total: 2 }));
     await t.send(postback(`vaixio:nocaption:${DRAFT_ID}`));
-    expect(t.replies().at(-1)?.message).toContain("写真2枚を「写真」に追加のみ");
+    expect(t.replies().at(-1)?.message).toContain("写真2枚をGoogleマップのお店の「写真」に追加");
     await t.send(postback(`vaixio:post:${DRAFT_ID}`));
     expect(t.calls.some((c) => c.tool === "google_business_profile.post.create")).toBe(false);
     expect(t.calls.filter((c) => c.tool === "google_business_profile.photo.add")).toHaveLength(2);
