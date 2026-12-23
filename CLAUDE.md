@@ -16,6 +16,8 @@ npm run check:boundaries   # 依存方向のみを検証
 npm run check:core-freeze  # core/ 差分の検知（CI用）
 npm run docs:gen            # docs/ 再生成
 npm run new-connector <name> # 新コネクタの雛形生成（★これ以外でconnectors/を作らない）
+npm run new-customer -- "<店名>"     # 新規顧客の雛形生成（顧客IDはランダムに決まる）
+npm run invite:create -- <顧客ID>   # ダッシュボード登録用の招待リンクを発行（7日・1回限り）
 ```
 
 ## 1. 依存方向（絶対に破らない）
@@ -84,7 +86,7 @@ core/                →  core/ 内部のみ（外を知らない）
 
 ## 10. 顧客スコープ
 
-- `customers/<name>/config.yaml` が顧客専用MCPサーバーの実体（§5）。
+- `customers/<name>/config.yaml` が顧客専用MCPサーバーの実体（§5）。新規顧客は`npm run new-customer`で作る。顧客IDに店名を入れず、店名は`display_name`に書く（`specs/customer-access.md`）。
 - `allowed_tools` に無いツールは `tools/list` にも現れない。存在ごと隠す。
 - 資格情報は平文で書かない。必ず `vault://<customer>/<key>` 参照にし、実体は環境変数 `VAULT__<CUSTOMER>__<KEY>`（`core/auth-vault`）で注入する。
 
@@ -99,10 +101,10 @@ core/                →  core/ 内部のみ（外を知らない）
 
 - 顧客セルフサービス用の人間ログイン。MCP/REST用のBearerトークン認証とは完全に別の信頼領域（httpOnly Cookie + `dashboard_sessions`テーブル）。混ぜない。
 - パスワードは`core/security/password.ts`の`hashPassword`/`verifyPassword`（Node標準`crypto.scrypt`）を使う。argon2/bcryptはネイティブビルドが必要で本番の`node:20-slim`イメージでは使えないため採用しない。
-- ログイン方法はメール＋パスワードに加えGoogle（`interfaces/dashboard-api/google-auth.ts`、`specs/dashboard-google-login.md`）。`dashboard_users.password_hash`はGoogle専用アカウントのためnullable。google_id一致→email一致（アカウント統合）→customer_slugがあれば新規作成、の順で解決する。
-- v1のユーザー登録は「既に`customers/<name>/config.yaml`がコミット済みの既存顧客」限定（`customers`テーブルへの射影が無いcustomer_slugでは登録できない）。全く新規の顧客が自己プロビジョニングしてMCPまで使えるようにする機能は現状スコープ外（`ISSUES.md`参照）。
+- ログイン方法はメール＋パスワードに加えGoogle（`interfaces/dashboard-api/google-auth.ts`、`specs/dashboard-google-login.md`）。`dashboard_users.password_hash`はGoogle専用アカウントのためnullable。google_id一致→email一致（アカウント統合）→有効な招待があれば新規作成、の順で解決する。
+- v1のユーザー登録は「既に`customers/<name>/config.yaml`がコミット済みの既存顧客」限定で、運用者が発行した招待リンクが必須（`specs/customer-access.md`）。顧客IDを知っているだけでは登録できない。全く新規の顧客が自己プロビジョニングしてMCPまで使えるようにする機能は現状スコープ外（`ISSUES.md`参照）。
 - `web/`はVite+React SPAで、`core`/`connectors`/`interfaces`を一切importしない完全に別プロジェクト（独自の`package.json`/`tsconfig`/eslint設定を持つ。ルートの`.eslintrc.json`は`web/**`を無視する）。バックエンドとは`/dashboard-api/*`へのfetchのみで通信する。
-- Instagram連携ボタンは既存の`GET /oauth/instagram/start?customer=<slug>`へのリンクにするだけで、OAuthフロー自体を`web/`側やdashboard-api側で再実装しない。
+- Instagram連携ボタンは既存の`GET /oauth/instagram/start?customer=<slug>`へのリンクにするだけで、OAuthフロー自体を`web/`側やdashboard-api側で再実装しない。連携の開始・完了は全プラットフォーム共通で、ログイン中の顧客本人に限る（`interfaces/oauth/connect-guard.ts`。各プラットフォームのルートより前にマウントする）。
 
 ## 13. 仕様駆動開発（specs/）
 
