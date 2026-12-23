@@ -32,6 +32,9 @@
 
 ### 1. 顧客設定（`customers/<name>/config.yaml`）
 
+> お客様はダッシュボードの「LINE設定」で同じ設定ができ、そちらが優先される（`specs/dashboard-line-settings.md`）。
+> 以下は画面を使わない従来方式。
+
 `CustomerConfig`に任意の`line_inbound`セクションを追加する（core変更。§2の`core-change-approved`対象）。
 セクションが無い顧客ではWebhookは404を返し、この機能は存在しないのと同じになる。
 

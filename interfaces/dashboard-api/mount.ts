@@ -9,6 +9,8 @@ import {
   registerDashboardUser,
   resolveInviteCustomerName,
 } from "./auth-service.js";
+import { loadCustomerConfig } from "../../core/registry/customer-config.js";
+import { availabilityOf } from "./line-service.js";
 import { type AuthedRequest, readSessionCookie, requireAuth, SESSION_COOKIE, setSessionCookie } from "./session.js";
 
 /**
@@ -76,7 +78,13 @@ export function mountDashboardApi(app: Express): void {
   app.get("/dashboard-api/me", requireAuth, async (req, res) => {
     const user = (req as AuthedRequest).dashboardUser;
     const customer = await findCustomerById(user.customerId);
-    res.json({ email: user.email, customerSlug: customer?.slug, customerName: customer?.displayName ?? customer?.slug });
+    const config = customer ? await loadCustomerConfig(customer.slug) : undefined;
+    res.json({
+      email: user.email,
+      customerSlug: customer?.slug,
+      customerName: customer?.displayName ?? customer?.slug,
+      lineAvailable: availabilityOf(config?.allowed_tools ?? []).available,
+    });
   });
 
   app.get("/dashboard-api/connections", requireAuth, async (req, res) => {

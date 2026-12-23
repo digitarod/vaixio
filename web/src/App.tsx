@@ -4,6 +4,7 @@ import { ProtectedRoute, RedirectIfAuthenticated } from "./auth/ProtectedRoute";
 import { DashboardLayout } from "./components/layout/DashboardLayout";
 import { AuditPage } from "./pages/AuditPage";
 import { ConnectionsPage } from "./pages/ConnectionsPage";
+import { LinePage } from "./pages/LinePage";
 import { LoginPage } from "./pages/LoginPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
 import { PostPage } from "./pages/PostPage";
@@ -37,6 +38,7 @@ export function App() {
             <Route path="connections" element={<ConnectionsPage />} />
             <Route path="post" element={<PostPage />} />
             <Route path="audit" element={<AuditPage />} />
+            <Route path="line" element={<LinePage />} />
           </Route>
         </Route>
 

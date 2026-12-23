@@ -1,0 +1,130 @@
+import { execFileSync } from "node:child_process";
+import { createHmac } from "node:crypto";
+import { createServer, type Server } from "node:http";
+import { expect, type Page, test } from "@playwright/test";
+
+/**
+ * LINE設定（specs/dashboard-line-settings.md）。実際のLINEには接続せず、模擬サーバーを
+ * playwright.config.ts の LINE_API_BASE_URL で待ち受ける。sample-salon はLINEのツールが許可済み。
+ */
+const CUSTOMER = "sample-salon";
+const TOKEN = "e2e-access-token";
+const SECRET = "e2e-channel-secret";
+const appUrl = `http://127.0.0.1:${process.env.E2E_PORT ?? 3500}`;
+
+let server: Server;
+let endpoint: string | undefined;
+let replies: string[] = [];
+
+function deliver(events: unknown[]): Promise<Response> {
+  const body = JSON.stringify({ destination: "U", events });
+  const signature = createHmac("sha256", SECRET).update(body).digest("base64");
+  return fetch(`${appUrl}/webhooks/line/${CUSTOMER}`, { method: "POST", headers: { "X-Line-Signature": signature }, body });
+}
+
+test.beforeAll(async () => {
+  server = createServer((req, res) => {
+    let raw = "";
+    req.on("data", (chunk) => (raw += chunk));
+    req.on("end", async () => {
+      const send = (status: number, body: unknown) => {
+        res.writeHead(status, { "Content-Type": "application/json" });
+        res.end(JSON.stringify(body));
+      };
+      if (req.headers.authorization !== `Bearer ${TOKEN}`) return send(401, { message: "Authentication failed" });
+      const path = req.url?.replace("/v2/bot", "");
+      if (path === "/info") return send(200, { displayName: "模擬サロン" });
+      if (path === "/channel/webhook/endpoint" && req.method === "PUT") {
+        endpoint = JSON.parse(raw).endpoint;
+        return send(200, {});
+      }
+      if (path === "/channel/webhook/endpoint") return endpoint ? send(200, { endpoint, active: true }) : send(404, {});
+      if (path === "/channel/webhook/test") {
+        const result = await deliver([]);
+        return send(200, { success: result.status === 200, statusCode: result.status, reason: "" });
+      }
+      if (path?.startsWith("/profile/")) return send(200, { displayName: "模擬スタッフ" });
+      if (path === "/message/reply") {
+        replies.push(JSON.parse(raw).messages[0].text);
+        return send(200, {});
+      }
+      return send(404, {});
+    });
+  });
+  await new Promise<void>((resolve) => server.listen(3599, "127.0.0.1", resolve));
+});
+
+test.afterAll(async () => {
+  await new Promise((resolve) => server.close(resolve));
+});
+
+test.beforeEach(() => {
+  endpoint = undefined;
+  replies = [];
+});
+
+async function register(page: Page, customer: string): Promise<void> {
+  const out = execFileSync(process.execPath, ["--import", "tsx", "scripts/create-invite.ts", customer], { encoding: "utf8" });
+  await page.goto(/\/register#invite=\S+/.exec(out)![0]);
+  await page.getByLabel("メールアドレス").fill(`line-e2e-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.com`);
+  await page.getByLabel("パスワード", { exact: true }).fill("hunter2hunter2");
+  await page.getByLabel("パスワード（確認）").fill("hunter2hunter2");
+  await page.getByRole("button", { name: "アカウントを作成" }).click();
+  await expect(page).toHaveURL(/\/connections/);
+}
+
+async function fillKeys(page: Page, secret: string, token: string): Promise<void> {
+  await page.getByLabel("チャネルシークレット").fill(secret);
+  await page.getByLabel("チャネルアクセストークン（長期）").fill(token);
+  await page.getByRole("button", { name: "確認して保存" }).click();
+}
+
+test("LINEの連携・投稿先・スタッフ登録・解除を画面だけで行える", async ({ page }) => {
+  await register(page, CUSTOMER);
+  await page.getByRole("link", { name: "LINE設定" }).first().click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("LINE設定");
+
+  await fillKeys(page, SECRET, "wrong-token");
+  await expect(page.getByText("チャネルアクセストークンが正しくありません")).toBeVisible();
+  await fillKeys(page, "wrong-secret", TOKEN);
+  await expect(page.getByText("チャネルシークレットが正しくありません")).toBeVisible();
+
+  endpoint = "https://chatbot.example.net/hook";
+  await fillKeys(page, SECRET, TOKEN);
+  await expect(page.getByText("https://chatbot.example.net/hook")).toBeVisible();
+  await page.getByRole("button", { name: "VAIXIOに切り替える" }).click();
+  await expect(page.getByText("模擬サロン")).toBeVisible();
+  await expect(page.getByText("受信できます")).toBeVisible();
+  expect(endpoint).toBe(`${appUrl}/webhooks/line/${CUSTOMER}`);
+
+  await page.getByLabel("Instagram").check();
+  await page.getByRole("button", { name: "投稿先を保存" }).click();
+  await expect(page.getByText("保存しました")).toBeVisible();
+
+  await page.getByRole("button", { name: "登録コードを発行" }).click();
+  const text = await page.getByLabel("登録メッセージ").innerText();
+  await deliver([{ type: "message", replyToken: "rt", source: { type: "user", userId: "Ue2e" }, message: { id: "1", type: "text", text } }]);
+  await expect.poll(() => replies).toEqual(["登録しました。このトークに写真を送ると投稿できます。"]);
+  await page.getByRole("button", { name: "一覧を更新" }).click();
+  await expect(page.getByRole("list", { name: "登録済みのスタッフ" })).toContainText("模擬スタッフ");
+
+  await page.reload();
+  await expect(page.getByLabel("Instagram")).toBeChecked();
+  if (process.env.E2E_SHOT) await page.screenshot({ path: process.env.E2E_SHOT, fullPage: true });
+  await page.getByRole("button", { name: "模擬スタッフを外す" }).click();
+  await page.getByRole("button", { name: "外す", exact: true }).click();
+  await expect(page.getByText("まだ登録されていません")).toBeVisible();
+
+  await page.getByRole("button", { name: "連携を解除" }).click();
+  await page.getByRole("button", { name: "解除する" }).click();
+  await expect(page.getByText("未連携")).toBeVisible();
+  expect((await deliver([])).status).toBe(404);
+});
+
+test("LINEが契約に含まれない顧客にはメニューを出さない", async ({ page }) => {
+  await register(page, "admin");
+  await expect(page.getByRole("link", { name: "実行履歴" }).first()).toBeVisible();
+  await expect(page.getByRole("link", { name: "LINE設定" })).toHaveCount(0);
+  await page.goto("/line");
+  await expect(page.getByText("LINEからの投稿がまだ有効になっていません")).toBeVisible();
+});

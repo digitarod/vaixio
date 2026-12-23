@@ -4,6 +4,7 @@ import { loadConnectors } from "../../core/registry/index.js";
 import { preloadAllCustomerConfigs } from "../../core/registry/customer-config.js";
 import { Router } from "../../core/router/index.js";
 import { mountDashboardApi } from "../dashboard-api/mount.js";
+import { mountDashboardLine } from "../dashboard-api/line-routes.js";
 import { mountDashboardTools } from "../dashboard-api/tool-routes.js";
 import { mountGoogleAuth } from "../dashboard-api/google-auth.js";
 import { mountConnectGuard } from "../oauth/connect-guard.js";
@@ -43,6 +44,7 @@ async function main(): Promise<void> {
   mountTikTokOAuth(app);
   mountDashboardApi(app);
   mountDashboardTools(app, router);
+  mountDashboardLine(app, router);
   mountGoogleAuth(app);
   mountMedia(app);
   mountDashboardWeb(app);

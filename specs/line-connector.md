@@ -15,7 +15,8 @@ VAIXIO基盤に載せ替える最初の一歩として、AIエージェント（
 - LINE Messaging APIの**チャネルアクセストークン**（長期）を使う。OAuthのような
   顧客自己連携フローは無い（LINE Official Accountの管理画面でチャネルアクセス
   トークンを発行し、顧客からVAIXIO運用者に渡してもらう運用を想定）。
-- `customers/<name>/config.yaml`の`credentials.line: vault://<name>/line`経由で
+- トークンはダッシュボードの「LINE設定」で登録したものを優先する（`specs/dashboard-line-settings.md`）。無い顧客は
+  `customers/<name>/config.yaml`の`credentials.line: vault://<name>/line`経由で
   `VAULT__<NAME>__LINE`環境変数に注入する（`core/auth-vault`の既存の仕組みをそのまま使う。
   Instagramのようなコネクタ単位のvaultではなく、**顧客ごと**のチャネルトークンである点が
   Instagramとの違い。1つのVAIXIO運用者が複数の顧客の別々のLINE公式アカウントを

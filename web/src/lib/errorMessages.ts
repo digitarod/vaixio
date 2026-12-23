@@ -8,6 +8,14 @@ const KNOWN_ERRORS: Record<string, string> = {
   EMAIL_TAKEN: "このメールアドレスは既に登録されています",
   INVALID_CREDENTIALS: "メールアドレスまたはパスワードが正しくありません",
   unauthorized: "セッションの有効期限が切れました。もう一度ログインしてください",
+  LINE_TOKEN_INVALID: "チャネルアクセストークンが正しくありません。LINE Developersで発行し直して、もう一度貼り付けてください",
+  LINE_SECRET_MISMATCH: "チャネルシークレットが正しくありません。アクセストークンと同じチャネルのものか確認してください",
+  LINE_WEBHOOK_UNREACHABLE: "LINEからVAIXIOへの接続を確認できませんでした。時間をおいて、もう一度お試しください",
+  LINE_NOT_CONNECTED: "先にLINE公式アカウントのキーを登録してください",
+  LINE_UNAVAILABLE: "LINEの設定を処理できませんでした。時間をおいて、もう一度お試しください",
+  NOT_ALLOWED: "この契約では利用できません。担当者にお問い合わせください",
+  AUTH_EXPIRED: "サービスが未連携か、連携の期限が切れています。「連携サービス」から連携してください",
+  UPSTREAM_DOWN: "相手側のサービスに接続できませんでした。時間をおいて、もう一度お試しください",
   UNKNOWN_ERROR: "エラーが発生しました。時間をおいて再度お試しください",
 };
 

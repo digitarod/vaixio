@@ -1,15 +1,18 @@
 import express, { type Express, type Request, type Response } from "express";
-import { resolveCredential } from "../../core/auth-vault/index.js";
 import { findCustomerBySlug } from "../../core/db/repositories/customers.js";
 import * as drafts from "../../core/db/repositories/line-post-drafts.js";
-import type { CustomerConfig } from "../../core/domain/schemas.js";
+import * as lineSettings from "../../core/db/repositories/line-settings.js";
+import type { LineInboundConfig } from "../../core/domain/schemas.js";
 import { deleteMedia, setMediaExpiry } from "../../core/media/media-store.js";
-import { loadCustomerConfig } from "../../core/registry/customer-config.js";
+import { type LineConnection, loadLineConnection, resolveLineAccessToken } from "../../core/registry/line-connection.js";
 import type { Router } from "../../core/router/index.js";
 import { log } from "../../core/telemetry/logger.js";
 import { generateTraceId } from "../../core/telemetry/trace.js";
+import { getDisplayName } from "../line/line-api.js";
+import { hashSenderCode, parseRegistration } from "../line/sender-code.js";
 import { type InboundEvent, LineWebhookBody, toInboundEvent, verifyLineSignature } from "./line-events.js";
 import { type FlowDeps, handleInboundEvent } from "./line-flow.js";
+import { NO_TARGETS, REGISTERED } from "./line-messages.js";
 
 /**
  * LINE Webhookの受け口 `POST /webhooks/line/<customer>`（specs/line-image-crosspost.md §2・§3）。
@@ -18,7 +21,7 @@ import { type FlowDeps, handleInboundEvent } from "./line-flow.js";
  */
 export interface LineWebhookOptions {
   /** テスト用: イベント処理を差し替える。既定は Router 経由の実処理。 */
-  handle?: (customer: string, customerId: string, config: CustomerConfig, event: InboundEvent) => Promise<void>;
+  handle?: (customer: string, customerId: string, config: LineInboundConfig, event: InboundEvent) => Promise<void>;
   resolveCustomerId?: (slug: string) => Promise<string | undefined>;
 }
 
@@ -29,17 +32,24 @@ export function mountLineWebhook(app: Express, router: Router, options: LineWebh
 
   app.post("/webhooks/line/:customer", express.raw({ type: "*/*", limit: "1mb" }), async (req: Request, res: Response) => {
     const customer = req.params.customer;
-    const config = await loadCustomerConfig(customer);
-    if (!config?.line_inbound) {
+    let connection: LineConnection | undefined;
+    try {
+      connection = await loadLineConnection(customer);
+    } catch (err) {
+      await logFailure(customer, "line_webhook_failed", err, "DATABASE_URL とPostgresの稼働、マイグレーションの適用を確認してください");
+      res.status(503).send("database unavailable");
+      return;
+    }
+    if (!connection) {
       res.status(404).send("not found");
       return;
     }
 
     let secret: string;
     try {
-      secret = resolveCredential(config.credentials.line_channel_secret ?? `vault://${customer}/line_channel_secret`);
+      secret = connection.channelSecret();
     } catch (err) {
-      await logFailure(customer, "line_webhook_not_configured", err, "チャネルシークレット(VAULT__<CUSTOMER>__LINE_CHANNEL_SECRET)を設定してください");
+      await logFailure(customer, "line_webhook_not_configured", err, "画面の設定ならVAULT_ENCRYPTION_KEY、従来方式ならVAULT__<CUSTOMER>__LINE_CHANNEL_SECRETを確認してください");
       res.status(503).send("not configured");
       return;
     }
@@ -60,7 +70,7 @@ export function mountLineWebhook(app: Express, router: Router, options: LineWebh
 
     let customerId: string | undefined;
     try {
-      customerId = await resolveCustomerId(customer);
+      customerId = connection.customerId ?? (await resolveCustomerId(customer));
     } catch (err) {
       await logFailure(customer, "line_webhook_failed", err, "DATABASE_URL とPostgresの稼働を確認してください");
     }
@@ -70,22 +80,28 @@ export function mountLineWebhook(app: Express, router: Router, options: LineWebh
     }
     res.status(200).end();
 
-    const allowed = new Set(config.line_inbound.allowed_senders);
+    const { inbound, managedBy } = connection;
+    const allowed = new Set(connection.allowedSenders);
+    const id = customerId;
     for (const raw of events) {
       const event = toInboundEvent(raw);
       if (!event) continue;
-      if (!allowed.has(event.userId)) {
-        if (event.kind === "image") {
-          await log({ trace_id: "line_webhook", customer, phase: "line_webhook_sender_not_allowed", message: `userId=${event.userId}` });
+      queue.run(`${customer}:${event.userId}`, async () => {
+        try {
+          if (managedBy === "dashboard" && (await tryRegisterSender(router, customer, id, event))) return;
+          if (!allowed.has(event.userId)) {
+            if (event.kind === "image") {
+              await log({ trace_id: "line_webhook", customer, phase: "line_webhook_sender_not_allowed", message: `userId=${event.userId}` });
+            }
+          } else if (inbound) {
+            await handle(customer, id, inbound, event);
+          } else if (event.kind === "image") {
+            await replyText(router, customer, event.replyToken, NO_TARGETS);
+          }
+        } catch (err) {
+          await logFailure(customer, "line_webhook_failed", err, "vaixio.errors.recent と line_post_drafts の状態を確認してください");
         }
-        continue;
-      }
-      const id = customerId;
-      queue.run(`${customer}:${event.userId}`, () =>
-        handle(customer, id, config, event).catch((err) =>
-          logFailure(customer, "line_webhook_failed", err, "vaixio.errors.recent と line_post_drafts の状態を確認してください"),
-        ),
-      );
+      });
     }
   });
 }
@@ -95,7 +111,7 @@ function defaultHandler(router: Router): NonNullable<LineWebhookOptions["handle"
     const traceId = generateTraceId();
     const deps: FlowDeps = {
       customerId,
-      config: config.line_inbound!,
+      config,
       callTool: (toolName, args) => router.handleToolCall({ toolName, args, customer, traceId, forceDryRun: false }),
       drafts: {
         create: (input) => drafts.createLineDraft(input),
@@ -109,6 +125,29 @@ function defaultHandler(router: Router): NonNullable<LineWebhookOptions["handle"
     };
     await handleInboundEvent(event, deps);
   };
+}
+
+/** 「登録 <コード>」なら送信者として登録する。コードが無効なら何も返信せず false（specs/dashboard-line-settings.md §4）。 */
+async function tryRegisterSender(router: Router, customer: string, customerId: string, event: InboundEvent): Promise<boolean> {
+  const code = event.kind === "text" ? parseRegistration(event.text) : undefined;
+  if (!code) return false;
+  if (!(await lineSettings.redeemLineSenderCode(customerId, hashSenderCode(code), event.userId))) return false;
+  await log({ trace_id: "line_webhook", customer, phase: "line_sender_registered" });
+  await replyText(router, customer, event.replyToken, REGISTERED);
+  const name = await getDisplayName(await resolveLineAccessToken(customer), event.userId);
+  if (name) await lineSettings.setLineSenderName(customerId, event.userId, name);
+  return true;
+}
+
+async function replyText(router: Router, customer: string, replyToken: string | undefined, message: string): Promise<void> {
+  if (!replyToken) return;
+  await router.handleToolCall({
+    toolName: "line.message.reply",
+    args: { reply_token: replyToken, message },
+    customer,
+    traceId: generateTraceId(),
+    forceDryRun: false,
+  });
 }
 
 async function logFailure(customer: string, phase: string, err: unknown, hint: string): Promise<void> {
