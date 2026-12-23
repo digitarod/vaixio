@@ -32,6 +32,7 @@ vi.mock("../../core/registry/customer-config.js", () => ({
 vi.mock("../../core/telemetry/logger.js", () => ({ log: vi.fn(async () => undefined) }));
 
 const { mountLineWebhook, KeyedQueue } = await import("./line-webhook.js");
+const { log } = await import("../../core/telemetry/logger.js");
 
 const SECRET = "test-channel-secret";
 const handled: InboundEvent[] = [];
@@ -91,6 +92,13 @@ describe("LINE webhook endpoint", () => {
     await vi.waitFor(() => expect(handled).toHaveLength(2));
     expect(handled[0]).toMatchObject({ kind: "image", userId: "Ustaff", messageId: "1", imageSet: { id: "s", index: 1, total: 2 } });
     expect(handled[1]).toMatchObject({ kind: "text", text: "新メニュー" });
+  });
+
+  it("does not log who sent a photo when the sender is not staff", async () => {
+    vi.mocked(log).mockClear();
+    await post("shop", body, sign(body));
+    await vi.waitFor(() => expect(log).toHaveBeenCalledWith(expect.objectContaining({ phase: "line_webhook_sender_not_allowed" })));
+    expect(JSON.stringify(vi.mocked(log).mock.calls)).not.toContain("Ustranger");
   });
 
   it("rejects a missing or wrong signature without processing", async () => {

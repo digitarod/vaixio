@@ -15,7 +15,7 @@ export const PRIVACY_EN: LegalDocument = {
         "Post information: the URLs of the videos or images you choose, captions, privacy and interaction settings, commercial content disclosure, and scheduled times.",
         "Activity log: the actions run in the Service (tool name, result, time and duration). Secrets such as tokens and passwords are masked before they are logged.",
         "If you use posting from LINE: the channel secret, channel access token and account name of the LINE Official Account you register; the LINE user ID and display name of each person registered as staff; the photos and captions those staff send; and the results of the posts.",
-        "Messages sent to your LINE Official Account: because of how LINE works, messages from people who are not registered staff also reach our server. We do not store their content or use it for posts. Only when such a person sends a photo, we may record their LINE user ID in our server logs to help check your settings (we do not retrieve the photo).",
+        "Messages sent to your LINE Official Account: because of how LINE works, messages from people who are not registered staff also reach our server. We do not store their content or use it for posts.",
       ],
     },
     {
