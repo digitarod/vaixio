@@ -35,7 +35,7 @@ export async function loadCustomerConfig(customer: string): Promise<CustomerConf
  */
 async function projectToDb(config: CustomerConfig): Promise<void> {
   try {
-    await upsertCustomer(config.customer);
+    await upsertCustomer(config.customer, config.display_name ?? null);
   } catch {
     // DB未接続・未設定でも既存のMCP/REST機能は継続する
   }
@@ -48,7 +48,7 @@ export function clearCustomerConfigCache(): void {
 /**
  * サーバー起動時に customers/ 配下を全件先読みしてDBへ射影する。
  * これが無いと「一度もMCP/RESTで呼ばれたことのない顧客」がDB上に存在せず、
- * ダッシュボードでの新規登録(customer_slugの存在チェック)が通らないという
+ * ダッシュボード登録用の招待(npm run invite:create)を発行できないという
  * 鶏卵問題が起きる（実機確認済み）。DB未接続でも起動自体は失敗させない。
  */
 export async function preloadAllCustomerConfigs(): Promise<void> {

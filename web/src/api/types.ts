@@ -4,12 +4,16 @@
 export interface MeResponse {
   email: string;
   customerSlug: string | undefined;
+  /** 画面に出す店名（未設定なら顧客ID） */
+  customerName?: string;
 }
 
 export interface Connection {
   platform: string;
   accountName?: string;
   expiresAt: string | null;
+  /** trueならアクセストークンはサーバーが自動更新する(expiresAtは連携の期限ではない) */
+  autoRefresh?: boolean;
 }
 
 export interface ConnectionsResponse {

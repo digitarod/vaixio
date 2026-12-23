@@ -12,6 +12,7 @@ function Navigation({ mobile = false }: { mobile?: boolean }) {
     return (
       <nav className="flex border-b border-[#e6e3eb] bg-white/92 px-4 backdrop-blur-xl lg:hidden" aria-label="メインナビゲーション">
         <NavLink to="/connections" className={({ isActive }) => `${MOBILE_BASE} ${isActive ? "text-brand-700 after:absolute after:inset-x-5 after:bottom-0 after:h-0.5 after:bg-brand-600" : "text-[#77717e]"}`}>連携サービス</NavLink>
+        <NavLink to="/post" className={({ isActive }) => `${MOBILE_BASE} ${isActive ? "text-brand-700 after:absolute after:inset-x-5 after:bottom-0 after:h-0.5 after:bg-brand-600" : "text-[#77717e]"}`}>投稿</NavLink>
         <NavLink to="/audit" className={({ isActive }) => `${MOBILE_BASE} ${isActive ? "text-brand-700 after:absolute after:inset-x-5 after:bottom-0 after:h-0.5 after:bg-brand-600" : "text-[#77717e]"}`}>実行履歴</NavLink>
       </nav>
     );
@@ -23,8 +24,11 @@ function Navigation({ mobile = false }: { mobile?: boolean }) {
       <NavLink to="/connections" className={({ isActive }) => `${NAV_BASE} ${isActive ? NAV_ACTIVE : NAV_INACTIVE}`}>
         {({ isActive }) => <><span className={`h-1.5 w-1.5 rounded-full ${isActive ? "bg-[#a596ff] shadow-[0_0_10px_#8d7cff]" : "bg-white/20"}`} /><span>連携サービス</span><span className="ml-auto font-mono text-[8px] tracking-wider text-white/25">01</span></>}
       </NavLink>
+      <NavLink to="/post" className={({ isActive }) => `${NAV_BASE} ${isActive ? NAV_ACTIVE : NAV_INACTIVE}`}>
+        {({ isActive }) => <><span className={`h-1.5 w-1.5 rounded-full ${isActive ? "bg-[#a596ff] shadow-[0_0_10px_#8d7cff]" : "bg-white/20"}`} /><span>投稿</span><span className="ml-auto font-mono text-[8px] tracking-wider text-white/25">02</span></>}
+      </NavLink>
       <NavLink to="/audit" className={({ isActive }) => `${NAV_BASE} ${isActive ? NAV_ACTIVE : NAV_INACTIVE}`}>
-        {({ isActive }) => <><span className={`h-1.5 w-1.5 rounded-full ${isActive ? "bg-[#a596ff] shadow-[0_0_10px_#8d7cff]" : "bg-white/20"}`} /><span>実行履歴</span><span className="ml-auto font-mono text-[8px] tracking-wider text-white/25">02</span></>}
+        {({ isActive }) => <><span className={`h-1.5 w-1.5 rounded-full ${isActive ? "bg-[#a596ff] shadow-[0_0_10px_#8d7cff]" : "bg-white/20"}`} /><span>実行履歴</span><span className="ml-auto font-mono text-[8px] tracking-wider text-white/25">03</span></>}
       </NavLink>
     </nav>
   );

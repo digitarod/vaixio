@@ -1,12 +1,15 @@
-import { parse, serialize } from "cookie";
-import type { Express, Request, Response } from "express";
+import type { Express, Response } from "express";
 import { listAuditEventsForCustomer } from "../../core/db/repositories/audit.js";
 import { findCustomerById } from "../../core/db/repositories/customers.js";
-import type { DashboardUserRecord } from "../../core/db/repositories/dashboard-users.js";
 import { listOAuthTokens } from "../../core/auth-vault/token-store.js";
-import { AuthError, loginDashboardUser, logoutDashboardUser, registerDashboardUser, resolveSession } from "./auth-service.js";
-
-const SESSION_COOKIE = "dashboard_session";
+import {
+  AuthError,
+  loginDashboardUser,
+  logoutDashboardUser,
+  registerDashboardUser,
+  resolveInviteCustomerName,
+} from "./auth-service.js";
+import { type AuthedRequest, readSessionCookie, requireAuth, SESSION_COOKIE, setSessionCookie } from "./session.js";
 
 /**
  * §B: 顧客セルフサービスダッシュボードの専用バックエンド。MCP/REST用のBearerトークン
@@ -14,10 +17,23 @@ const SESSION_COOKIE = "dashboard_session";
  * Instagram連携は既存の /oauth/instagram/start にリンクするだけで、ここでは再実装しない。
  */
 export function mountDashboardApi(app: Express): void {
+  app.post("/dashboard-api/auth/invite", async (req, res) => {
+    const { invite_token } = req.body ?? {};
+    if (typeof invite_token !== "string") {
+      res.status(400).json({ error: "invite_token が必要です" });
+      return;
+    }
+    try {
+      res.json({ customerName: await resolveInviteCustomerName(invite_token) });
+    } catch (err) {
+      handleAuthError(err, res);
+    }
+  });
+
   app.post("/dashboard-api/auth/register", async (req, res) => {
-    const { customer_slug, email, password } = req.body ?? {};
-    if (typeof customer_slug !== "string" || typeof email !== "string" || typeof password !== "string") {
-      res.status(400).json({ error: "customer_slug, email, password が必要です" });
+    const { invite_token, email, password } = req.body ?? {};
+    if (typeof invite_token !== "string" || typeof email !== "string" || typeof password !== "string") {
+      res.status(400).json({ error: "invite_token, email, password が必要です" });
       return;
     }
     if (password.length < 10) {
@@ -26,7 +42,7 @@ export function mountDashboardApi(app: Express): void {
     }
 
     try {
-      const { sessionId, user } = await registerDashboardUser({ customerSlug: customer_slug, email, password });
+      const { sessionId, user } = await registerDashboardUser({ inviteToken: invite_token, email, password });
       setSessionCookie(res, sessionId);
       res.status(201).json({ email: user.email });
     } catch (err) {
@@ -60,7 +76,7 @@ export function mountDashboardApi(app: Express): void {
   app.get("/dashboard-api/me", requireAuth, async (req, res) => {
     const user = (req as AuthedRequest).dashboardUser;
     const customer = await findCustomerById(user.customerId);
-    res.json({ email: user.email, customerSlug: customer?.slug });
+    res.json({ email: user.email, customerSlug: customer?.slug, customerName: customer?.displayName ?? customer?.slug });
   });
 
   app.get("/dashboard-api/connections", requireAuth, async (req, res) => {
@@ -69,7 +85,9 @@ export function mountDashboardApi(app: Express): void {
     const tokens = await listOAuthTokens();
     const mine = tokens
       .filter((t) => t.customer === customer?.slug)
-      .map((t) => ({ platform: t.platform, accountName: t.accountName, expiresAt: t.expiresAt }));
+      // refresh_tokenを持つ連携(Googleビジネスプロフィール・TikTok)は、短命なアクセストークンを
+      // 呼び出しの都度コネクタが自動更新するため、expiresAtは連携の期限ではない(autoRefreshで区別する)
+      .map((t) => ({ platform: t.platform, accountName: t.accountName, expiresAt: t.expiresAt, autoRefresh: Boolean(t.refreshToken) }));
     res.json({ connections: mine });
   });
 
@@ -80,43 +98,9 @@ export function mountDashboardApi(app: Express): void {
   });
 }
 
-interface AuthedRequest extends Request {
-  dashboardUser: DashboardUserRecord;
-}
-
-async function requireAuth(req: Request, res: Response, next: () => void): Promise<void> {
-  const sessionId = readSessionCookie(req);
-  const user = sessionId ? await resolveSession(sessionId) : undefined;
-  if (!user) {
-    res.status(401).json({ error: "unauthorized" });
-    return;
-  }
-  (req as AuthedRequest).dashboardUser = user;
-  next();
-}
-
-function readSessionCookie(req: Request): string | undefined {
-  const header = req.header("cookie");
-  if (!header) return undefined;
-  return parse(header)[SESSION_COOKIE];
-}
-
-function setSessionCookie(res: Response, sessionId: string): void {
-  res.setHeader(
-    "Set-Cookie",
-    serialize(SESSION_COOKIE, sessionId, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      path: "/",
-      maxAge: 30 * 24 * 60 * 60,
-    }),
-  );
-}
-
 function handleAuthError(err: unknown, res: Response): void {
   if (err instanceof AuthError) {
-    const status = err.code === "CUSTOMER_NOT_FOUND" ? 404 : err.code === "EMAIL_TAKEN" ? 409 : 401;
+    const status = err.code === "INVITE_INVALID" ? 404 : err.code === "EMAIL_TAKEN" ? 409 : 401;
     res.status(status).json({ error: err.code });
     return;
   }

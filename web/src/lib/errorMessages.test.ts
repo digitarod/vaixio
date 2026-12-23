@@ -4,7 +4,7 @@ import { translateApiError } from "./errorMessages";
 describe("translateApiError", () => {
   it("translates known error codes to Japanese copy", () => {
     expect(translateApiError("INVALID_CREDENTIALS")).toBe("メールアドレスまたはパスワードが正しくありません");
-    expect(translateApiError("CUSTOMER_NOT_FOUND")).toContain("お客様ID");
+    expect(translateApiError("INVITE_INVALID")).toContain("招待リンク");
     expect(translateApiError("EMAIL_TAKEN")).toContain("既に登録されています");
   });
 

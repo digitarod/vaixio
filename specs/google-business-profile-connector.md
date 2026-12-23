@@ -13,7 +13,7 @@ VAIXIO「発信」パッケージに、Googleビジネスプロフィール（�
 ### 認証
 
 - Google OAuth2（`https://www.googleapis.com/auth/business.manage`スコープ）。Instagramと同様に
-  顧客はブラウザで`GET /oauth/google-business-profile/start?customer=<name>`を開いてGoogleアカウントで
+  顧客はダッシュボードにログインした状態で（`specs/customer-access.md` §2）`GET /oauth/google-business-profile/start?customer=<name>`を開いてGoogleアカウントで
   ログインするだけで連携が完了する（`interfaces/oauth/google-business-profile-connect.ts`）。
 - Googleのアクセストークンは**約1時間で失効する**。Instagramの長期トークン(60日)とは前提が大きく異なり、
   12時間おきの定期ジョブでは間に合わないため、定期リフレッシュジョブは持たない。代わりに
@@ -58,10 +58,16 @@ VAIXIO「発信」パッケージに、Googleビジネスプロフィール（�
   - 失敗時は`classifyError`でtaxonomyに正規化する（401/403→`AUTH_EXPIRED`、429→`RATE_LIMITED`、
     400/422→`INVALID_INPUT`、5xx→`UPSTREAM_DOWN`）。
 
+### ツール4: `google_business_profile.post.create` / ツール5: `google_business_profile.photo.add`
+
+`specs/line-image-crosspost.md`（2026-12-19追加）で定義。どちらも destructive: true・`dry_run`対応。
+`post.create`はMy Business API v4 `localPosts`（`topicType: STANDARD`、写真は公開URLで1枚まで）、
+`photo.add`は同 `media`（`locationAssociation.category: ADDITIONAL`）。
+
 ## 既知の制約・スコープ外
 
-- レビューへの返信・一覧取得・拠点一覧のみが対象。ローカル投稿(Google Posts)や
-  Q&A、写真管理、インサイト(パフォーマンス指標)は今回未対応（要望が出た時点で別ツールとして追加）。
+- ローカル投稿は最新情報（STANDARD）の作成のみ、写真は追加のみ（一覧・削除は無い）。イベント/特典投稿、
+  Q&A、インサイト(パフォーマンス指標)は未対応（要望が出た時点で別ツールとして追加）。
 - My Business API v4はGoogleが新規アクセスを制限しているレガシーAPIであり、Google Cloud
   プロジェクト側でAPIアクセスの承認申請が必要な場合がある（VAIXIO側の実装では制御できない外部制約）。
 - 複数アカウント/複数拠点を持つ顧客について、`location.list`は全アカウント×全拠点を返す

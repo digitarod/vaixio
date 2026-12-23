@@ -1,0 +1,15 @@
+# TikTokアプリ審査（App review）の担当者向けデモ顧客。ops/tiktok-app-review.md 参照。
+# 本番の顧客アカウント（digitarod等）を審査担当者に触らせないための分離用。連携済みアカウントは持たない。
+customer: demo
+mcp_path: /mcp/demo
+allowed_tools:
+  - tiktok.creator.info
+  - tiktok.post.create
+  - tiktok.post.status
+  - vaixio.post.schedule
+  - vaixio.post.schedule.list
+  - vaixio.post.schedule.cancel
+credentials: {}
+confirm_policy:
+  destructive: dry_run_first
+audit: true

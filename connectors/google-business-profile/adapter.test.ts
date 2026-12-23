@@ -213,3 +213,70 @@ describe("google-business-profile adapter (fixture)", () => {
     });
   });
 });
+
+describe("google-business-profile adapter: post/photo (fixture)", () => {
+  const args = { account_id: "111", location_id: "222" };
+  beforeEach(() => {
+    vi.spyOn(tokenStore, "getOAuthToken").mockResolvedValue(connectedToken);
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it("post.create sends a STANDARD local post with one photo", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse(200, { name: "accounts/111/locations/222/localPosts/9", state: "LIVE" }));
+    vi.stubGlobal("fetch", fetchMock);
+    const result = await adapter.invoke(
+      "google_business_profile.post.create",
+      { ...args, summary: "新メニュー", photo_url: "https://v.example.com/media/a" },
+      ctx,
+    );
+    expect(result).toEqual({ ok: true, data: { post_name: "accounts/111/locations/222/localPosts/9", state: "LIVE", search_url: undefined } });
+    const [url, options] = fetchMock.mock.calls[0];
+    expect(url).toBe("https://mybusiness.googleapis.com/v4/accounts/111/locations/222/localPosts");
+    expect(options.headers.Authorization).toBe("Bearer live-access-token");
+    expect(JSON.parse(options.body)).toEqual({
+      languageCode: "ja",
+      summary: "新メニュー",
+      topicType: "STANDARD",
+      media: [{ mediaFormat: "PHOTO", sourceUrl: "https://v.example.com/media/a" }],
+    });
+  });
+
+  it("post.create dry_run does not call Google", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    const result = await adapter.invoke("google_business_profile.post.create", { ...args, summary: "x" }, { ...ctx, dryRun: true });
+    expect(result.ok).toBe(true);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("photo.add adds an ADDITIONAL photo", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse(200, { name: "accounts/111/locations/222/media/m1", googleUrl: "https://g/x" }));
+    vi.stubGlobal("fetch", fetchMock);
+    const result = await adapter.invoke("google_business_profile.photo.add", { ...args, photo_url: "https://v.example.com/media/b" }, ctx);
+    expect(result).toEqual({ ok: true, data: { media_name: "accounts/111/locations/222/media/m1", google_url: "https://g/x" } });
+    const [url, options] = fetchMock.mock.calls[0];
+    expect(url).toBe("https://mybusiness.googleapis.com/v4/accounts/111/locations/222/media");
+    expect(JSON.parse(options.body)).toEqual({
+      mediaFormat: "PHOTO",
+      locationAssociation: { category: "ADDITIONAL" },
+      sourceUrl: "https://v.example.com/media/b",
+    });
+  });
+
+  it("throws with the HTTP status for taxonomy classification on API errors", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(jsonResponse(403, { error: { message: "denied" } })));
+    await expect(
+      adapter.invoke("google_business_profile.photo.add", { ...args, photo_url: "https://v.example.com/media/b" }, ctx),
+    ).rejects.toMatchObject({ status: 403 });
+  });
+
+  it("returns AUTH_EXPIRED when not connected", async () => {
+    vi.spyOn(tokenStore, "getOAuthToken").mockResolvedValue(undefined);
+    const result = await adapter.invoke("google_business_profile.post.create", { ...args, summary: "x" }, ctx);
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.error.code).toBe("AUTH_EXPIRED");
+  });
+});

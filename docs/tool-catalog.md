@@ -134,6 +134,90 @@
 }
 ```
 
+### `google_business_profile.post.create`
+
+ビジネス拠点に投稿（ローカル投稿・最新情報）を作成する。写真は公開URLで1枚まで
+
+- destructive: true
+- inputSchema:
+```json
+{
+  "type": "object",
+  "properties": {
+    "account_id": {
+      "type": "string",
+      "pattern": "^[0-9]+$",
+      "description": "google_business_profile.location.list で得たaccountId"
+    },
+    "location_id": {
+      "type": "string",
+      "pattern": "^[0-9]+$",
+      "description": "google_business_profile.location.list で得たlocationId"
+    },
+    "summary": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1500,
+      "description": "投稿本文（最大1500文字）"
+    },
+    "photo_url": {
+      "type": "string",
+      "format": "uri",
+      "description": "投稿に付ける写真の公開HTTPS URL（1枚）。Googleが取りに来る"
+    },
+    "dry_run": {
+      "type": "boolean",
+      "description": "destructive:true のため router が必須化する（confirm_policy: dry_run_first）。true の場合Googleへは送信せずプレビューのみ返す"
+    }
+  },
+  "required": [
+    "account_id",
+    "location_id",
+    "summary"
+  ],
+  "additionalProperties": false
+}
+```
+
+### `google_business_profile.photo.add`
+
+ビジネスプロフィールの「写真」に画像を追加する（カテゴリ: その他/ADDITIONAL）
+
+- destructive: true
+- inputSchema:
+```json
+{
+  "type": "object",
+  "properties": {
+    "account_id": {
+      "type": "string",
+      "pattern": "^[0-9]+$",
+      "description": "google_business_profile.location.list で得たaccountId"
+    },
+    "location_id": {
+      "type": "string",
+      "pattern": "^[0-9]+$",
+      "description": "google_business_profile.location.list で得たlocationId"
+    },
+    "photo_url": {
+      "type": "string",
+      "format": "uri",
+      "description": "追加する写真の公開HTTPS URL。Googleが取りに来る"
+    },
+    "dry_run": {
+      "type": "boolean",
+      "description": "destructive:true のため router が必須化する（confirm_policy: dry_run_first）。true の場合Googleへは送信せずプレビューのみ返す"
+    }
+  },
+  "required": [
+    "account_id",
+    "location_id",
+    "photo_url"
+  ],
+  "additionalProperties": false
+}
+```
+
 ## instagram
 
 ### `instagram.post.create`
@@ -247,6 +331,236 @@
   },
   "required": [
     "userId"
+  ],
+  "additionalProperties": false
+}
+```
+
+### `line.content.save`
+
+LINEで受け取った画像メッセージをContent APIで取得し、Instagram/Googleビジネスプロフィールが取りに来られる期限付きの公開URLを発行する（JPEG/PNG、10MBまで）
+
+- destructive: false
+- inputSchema:
+```json
+{
+  "type": "object",
+  "properties": {
+    "message_id": {
+      "type": "string",
+      "pattern": "^[0-9]+$",
+      "description": "LINE Webhookのmessageイベントで受け取った画像メッセージのid"
+    },
+    "ttl_minutes": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10080,
+      "description": "公開URLの有効期限（分）。省略時48時間。最長7日"
+    }
+  },
+  "required": [
+    "message_id"
+  ],
+  "additionalProperties": false
+}
+```
+
+### `line.message.reply`
+
+Webhookで受け取ったreply tokenでテキストを返信する（通数を消費しない）。クイックリプライボタンを付けられる
+
+- destructive: true
+- inputSchema:
+```json
+{
+  "type": "object",
+  "properties": {
+    "reply_token": {
+      "type": "string",
+      "description": "Webhookイベントで受け取ったreplyToken（一度だけ・短時間のみ有効）"
+    },
+    "message": {
+      "type": "string",
+      "description": "返信するテキストメッセージ",
+      "maxLength": 5000
+    },
+    "quick_reply": {
+      "type": "array",
+      "maxItems": 13,
+      "description": "クイックリプライボタン。postback_dataを指定するとpostbackアクション、無ければtextを送るメッセージアクション",
+      "items": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "maxLength": 20
+          },
+          "postback_data": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "label"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "dry_run": {
+      "type": "boolean",
+      "description": "destructive:true のため router が必須化する（confirm_policy: dry_run_first）。true の場合 LINE へは送信せずプレビューのみ返す"
+    }
+  },
+  "required": [
+    "reply_token",
+    "message"
+  ],
+  "additionalProperties": false
+}
+```
+
+## tiktok
+
+### `tiktok.creator.info`
+
+連携済みTikTokアカウント（投稿先）の情報を取得する。投稿前に必ず呼び、投稿先のアカウント名・選べる公開範囲(privacyLevelOptions)・コメント/デュエット/スティッチの可否・動画の最大秒数を確認する
+
+- destructive: false
+- inputSchema:
+```json
+{
+  "type": "object",
+  "properties": {},
+  "required": [],
+  "additionalProperties": false
+}
+```
+
+### `tiktok.post.create`
+
+TikTokに動画または画像を投稿する。mode=inbox はTikTokアプリの受信箱へ下書き送信（最後の投稿操作は人がアプリで行う）、mode=direct は直接投稿。投稿は非同期で、完了確認は tiktok.post.status で行う。アプリが監査前の間、direct は自動で非公開(SELF_ONLY)になる
+
+- destructive: true
+- inputSchema:
+```json
+{
+  "type": "object",
+  "properties": {
+    "mode": {
+      "type": "string",
+      "enum": [
+        "inbox",
+        "direct"
+      ],
+      "description": "inbox=TikTokアプリの受信箱へ下書き送信（ユーザーがアプリで仕上げて投稿）。direct=直接投稿（アプリが監査前の間は非公開になる）"
+    },
+    "media_type": {
+      "type": "string",
+      "enum": [
+        "video",
+        "photo"
+      ]
+    },
+    "video_url": {
+      "type": "string",
+      "format": "uri",
+      "description": "media_type=video のとき必須。所有確認済みドメイン上の動画の公開URL"
+    },
+    "photo_urls": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "format": "uri"
+      },
+      "minItems": 1,
+      "maxItems": 35,
+      "description": "media_type=photo のとき必須。所有確認済みドメイン上の画像の公開URL（1〜35件）"
+    },
+    "photo_cover_index": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "画像投稿のカバー画像のインデックス（0始まり、省略時0）"
+    },
+    "title": {
+      "type": "string",
+      "maxLength": 2200,
+      "description": "動画: キャプション（最大2200文字。inboxモードの動画では使われない）。画像: タイトル（最大90文字）"
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 4000,
+      "description": "画像投稿の説明文（最大4000文字）"
+    },
+    "privacy_level": {
+      "type": "string",
+      "enum": [
+        "PUBLIC_TO_EVERYONE",
+        "MUTUAL_FOLLOW_FRIENDS",
+        "FOLLOWER_OF_CREATOR",
+        "SELF_ONLY"
+      ],
+      "description": "mode=direct のとき必須（既定値なし）。tiktok.creator.info の privacyLevelOptions に含まれる値のみ可"
+    },
+    "disable_comment": {
+      "type": "boolean",
+      "description": "directのみ有効。既定false"
+    },
+    "disable_duet": {
+      "type": "boolean",
+      "description": "direct×動画のみ有効。既定false"
+    },
+    "disable_stitch": {
+      "type": "boolean",
+      "description": "direct×動画のみ有効。既定false"
+    },
+    "brand_content_toggle": {
+      "type": "boolean",
+      "description": "他社のPR（タイアップ）投稿か。既定false。trueのとき privacy_level に SELF_ONLY は使えない"
+    },
+    "brand_organic_toggle": {
+      "type": "boolean",
+      "description": "自社の宣伝投稿か。既定false"
+    },
+    "is_aigc": {
+      "type": "boolean",
+      "description": "AI生成コンテンツとして表示するか。既定false"
+    },
+    "dry_run": {
+      "type": "boolean",
+      "description": "destructive:true のため router が必須化する（confirm_policy: dry_run_first）。true の場合はTikTokへ送らずプレビューのみ返す"
+    }
+  },
+  "required": [
+    "mode",
+    "media_type"
+  ],
+  "additionalProperties": false
+}
+```
+
+### `tiktok.post.status`
+
+tiktok.post.create が返した publish_id の投稿状態（PROCESSING_DOWNLOAD / SEND_TO_USER_INBOX / PUBLISH_COMPLETE / FAILED など）を取得する
+
+- destructive: false
+- inputSchema:
+```json
+{
+  "type": "object",
+  "properties": {
+    "publish_id": {
+      "type": "string",
+      "description": "tiktok.post.create の返り値の publish_id",
+      "minLength": 1,
+      "maxLength": 64
+    }
+  },
+  "required": [
+    "publish_id"
   ],
   "additionalProperties": false
 }

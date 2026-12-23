@@ -14,6 +14,8 @@ describe("ConnectionsList", () => {
     expect(fbLink).toHaveAttribute("href", "/oauth/facebook-page/start?customer=acme-corp");
     const gbpLink = screen.getByRole("link", { name: "Googleビジネスプロフィールを連携する" });
     expect(gbpLink).toHaveAttribute("href", "/oauth/google-business-profile/start?customer=acme-corp");
+    const tiktokLink = screen.getByRole("link", { name: "TikTokを連携する" });
+    expect(tiktokLink).toHaveAttribute("href", "/oauth/tiktok/start?customer=acme-corp");
   });
 
   it("renders one connection as a card", () => {
@@ -38,6 +40,7 @@ describe("ConnectionsList", () => {
     expect(screen.getByRole("link", { name: "Instagramを連携する" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Facebookページを連携する" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Googleビジネスプロフィールを連携する" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "TikTokを連携する" })).toBeInTheDocument();
   });
 
   it("shows an expiring-soon warning when expiresAt is within 7 days", () => {
@@ -46,6 +49,17 @@ describe("ConnectionsList", () => {
     render(<ConnectionsList connections={connections} customerSlug="acme-corp" />);
 
     expect(screen.getByText("まもなく期限切れ")).toBeInTheDocument();
+  });
+
+  it("does not warn about expiry for auto-refreshed connections (short-lived access tokens)", () => {
+    const inOneHour = new Date(Date.now() + 60 * 60 * 1000).toISOString();
+    const connections: Connection[] = [
+      { platform: "google_business_profile", accountName: "Rod Digital", expiresAt: inOneHour, autoRefresh: true },
+    ];
+    render(<ConnectionsList connections={connections} customerSlug="acme-corp" />);
+
+    expect(screen.queryByText("まもなく期限切れ")).not.toBeInTheDocument();
+    expect(screen.getByText("自動更新（期限切れの心配はありません）")).toBeInTheDocument();
   });
 
   it("shows an expired warning when expiresAt is in the past", () => {

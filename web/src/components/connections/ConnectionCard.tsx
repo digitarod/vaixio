@@ -3,12 +3,13 @@ import type { Connection } from "../../api/types";
 import { formatExpiry, isExpired, isExpiringSoon } from "../../lib/format";
 import { Badge } from "../ui/Badge";
 import { Card } from "../ui/Card";
-import { FacebookIcon, GoogleIcon, InstagramIcon, LineIcon } from "./platform-icons";
+import { FacebookIcon, GoogleIcon, InstagramIcon, LineIcon, TikTokIcon } from "./platform-icons";
 
 const PLATFORM_LABELS: Record<string, string> = {
   instagram: "Instagram",
   facebook_page: "Facebookページ",
   google_business_profile: "Googleビジネスプロフィール",
+  tiktok: "TikTok",
   line: "LINE",
 };
 
@@ -16,16 +17,18 @@ const PLATFORM_ICONS: Record<string, ComponentType<{ className?: string }>> = {
   instagram: InstagramIcon,
   facebook_page: FacebookIcon,
   google_business_profile: GoogleIcon,
+  tiktok: TikTokIcon,
   line: LineIcon,
 };
 
-function platformLabel(platform: string): string {
+export function platformLabel(platform: string): string {
   return PLATFORM_LABELS[platform] ?? platform;
 }
 
 export function ConnectionCard({ connection }: { connection: Connection }) {
-  const expired = isExpired(connection.expiresAt);
-  const warning = isExpiringSoon(connection.expiresAt);
+  const autoRefresh = connection.autoRefresh === true;
+  const expired = !autoRefresh && isExpired(connection.expiresAt);
+  const warning = !autoRefresh && isExpiringSoon(connection.expiresAt);
   const PlatformIcon = PLATFORM_ICONS[connection.platform];
 
   return (
@@ -49,7 +52,7 @@ export function ConnectionCard({ connection }: { connection: Connection }) {
           <Badge tone={expired ? "red" : "amber"}>{expired ? "期限切れ" : "まもなく期限切れ"}</Badge>
         )}
         <p className={`text-xs ${warning ? "font-medium text-amber-700" : "text-[#89828f]"}`}>
-          {formatExpiry(connection.expiresAt)}
+          {autoRefresh ? "自動更新（期限切れの心配はありません）" : formatExpiry(connection.expiresAt)}
         </p>
       </div>
     </Card>

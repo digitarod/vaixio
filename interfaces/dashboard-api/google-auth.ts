@@ -2,6 +2,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { serialize } from "cookie";
 import type { Express } from "express";
 import { z } from "zod";
+import { hashInviteToken } from "../../core/db/repositories/dashboard-invites.js";
 import { AuthError, loginOrRegisterWithGoogle } from "./auth-service.js";
 
 const STATE_TTL_MS = 10 * 60 * 1000;
@@ -23,8 +24,9 @@ const GoogleUserInfo = z.object({
  */
 export function mountGoogleAuth(app: Express): void {
   app.get("/dashboard-api/auth/google/start", (req, res) => {
-    const customerSlug = typeof req.query.customer_slug === "string" ? req.query.customer_slug : undefined;
-    const state = signState(customerSlug);
+    // Googleに渡すstateには招待トークン本体ではなくハッシュだけを載せる（specs/customer-access.md §1）。
+    const invite = typeof req.query.invite === "string" ? req.query.invite : undefined;
+    const state = signState(invite ? hashInviteToken(invite) : undefined);
 
     const url = new URL("https://accounts.google.com/o/oauth2/v2/auth");
     url.searchParams.set("client_id", requireEnv("GOOGLE_CLIENT_ID"));
@@ -58,7 +60,7 @@ export function mountGoogleAuth(app: Express): void {
       const { sessionId } = await loginOrRegisterWithGoogle({
         googleId: userInfo.sub,
         email: userInfo.email,
-        customerSlug: parsedState.customerSlug,
+        inviteTokenHash: parsedState.inviteTokenHash,
       });
 
       res.setHeader(
@@ -73,8 +75,8 @@ export function mountGoogleAuth(app: Express): void {
       );
       res.redirect("/connections");
     } catch (err) {
-      if (err instanceof AuthError && err.code === "CUSTOMER_NOT_FOUND") {
-        res.status(400).send("このGoogleアカウントに紐づくアカウントがありません。先に新規登録画面からお客様IDを指定して登録してください");
+      if (err instanceof AuthError && (err.code === "INVITE_REQUIRED" || err.code === "INVITE_INVALID")) {
+        res.status(400).send("このGoogleアカウントに紐づくアカウントがありません。登録には有効な招待リンクが必要です。担当者に招待リンクの発行を依頼してください");
         return;
       }
       res.status(502).send(`Googleログインに失敗しました: ${err instanceof Error ? err.message : String(err)}`);
@@ -83,11 +85,11 @@ export function mountGoogleAuth(app: Express): void {
 }
 
 interface StateData {
-  customerSlug: string | undefined;
+  inviteTokenHash: string | undefined;
 }
 
-function signState(customerSlug: string | undefined): string {
-  const payload = `${customerSlug ?? ""}.${Date.now()}`;
+function signState(inviteTokenHash: string | undefined): string {
+  const payload = `${inviteTokenHash ?? ""}.${Date.now()}`;
   const sig = createHmac("sha256", requireEnv("OAUTH_STATE_SECRET")).update(payload).digest("base64url");
   return `${payload}.${sig}`;
 }
@@ -95,8 +97,8 @@ function signState(customerSlug: string | undefined): string {
 function verifyState(state: string): StateData | undefined {
   const parts = state.split(".");
   if (parts.length !== 3) return undefined;
-  const [customerSlugRaw, tsRaw, sig] = parts;
-  const payload = `${customerSlugRaw}.${tsRaw}`;
+  const [inviteRaw, tsRaw, sig] = parts;
+  const payload = `${inviteRaw}.${tsRaw}`;
   const expected = createHmac("sha256", requireEnv("OAUTH_STATE_SECRET")).update(payload).digest("base64url");
   const a = Buffer.from(sig);
   const b = Buffer.from(expected);
@@ -104,7 +106,7 @@ function verifyState(state: string): StateData | undefined {
 
   const ts = Number(tsRaw);
   if (!Number.isFinite(ts) || Date.now() - ts > STATE_TTL_MS) return undefined;
-  return { customerSlug: customerSlugRaw || undefined };
+  return { inviteTokenHash: inviteRaw || undefined };
 }
 
 function callbackUrl(): string {

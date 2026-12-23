@@ -6,6 +6,8 @@ import { AuditPage } from "./pages/AuditPage";
 import { ConnectionsPage } from "./pages/ConnectionsPage";
 import { LoginPage } from "./pages/LoginPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
+import { PostPage } from "./pages/PostPage";
+import { LegalPage } from "./pages/legal/LegalPage";
 import { RegisterPage } from "./pages/RegisterPage";
 
 export function App() {
@@ -33,9 +35,13 @@ export function App() {
           <Route element={<DashboardLayout />}>
             <Route index element={<Navigate to="/connections" replace />} />
             <Route path="connections" element={<ConnectionsPage />} />
+            <Route path="post" element={<PostPage />} />
             <Route path="audit" element={<AuditPage />} />
           </Route>
         </Route>
+
+        <Route path="/terms" element={<LegalPage kind="terms" />} />
+        <Route path="/privacy" element={<LegalPage kind="privacy" />} />
 
         <Route path="*" element={<NotFoundPage />} />
       </Routes>

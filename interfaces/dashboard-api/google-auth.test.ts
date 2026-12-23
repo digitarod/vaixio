@@ -36,7 +36,7 @@ runIfDb("google-auth HTTP routing", () => {
   });
 
   it("redirects to Google's authorize endpoint with the correct client id, scope, and callback", async () => {
-    const res = await fetch(`${baseUrl}/dashboard-api/auth/google/start?customer_slug=acme-corp`, {
+    const res = await fetch(`${baseUrl}/dashboard-api/auth/google/start?invite=secret-invite-token`, {
       redirect: "manual",
     });
     expect(res.status).toBe(302);
@@ -47,6 +47,8 @@ runIfDb("google-auth HTTP routing", () => {
     expect(location.searchParams.get("scope")).toBe("openid email profile");
     expect(location.searchParams.get("redirect_uri")).toBe("https://dashboard.example.com/dashboard-api/auth/google/callback");
     expect(location.searchParams.get("state")).toBeTruthy();
+    // 招待トークン本体をGoogleに渡さない
+    expect(location.toString()).not.toContain("secret-invite-token");
   });
 
   it("rejects the callback when state is missing or forged", async () => {

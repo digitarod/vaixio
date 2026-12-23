@@ -1,9 +1,7 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
 import type { Express } from "express";
 import { saveOAuthToken } from "../../core/auth-vault/token-store.js";
 import { loadCustomerConfig } from "../../core/registry/customer-config.js";
-
-const STATE_TTL_MS = 10 * 60 * 1000;
+import { invalidStateResult, redirectToConnections, returnHostOf, signState, verifyState } from "./oauth-flow.js";
 
 /**
  * Facebookページ連携。顧客はここのURLをブラウザで開いてFacebookログインするだけで連携が完了し、
@@ -25,7 +23,7 @@ export function mountFacebookPageOAuth(app: Express): void {
       return;
     }
 
-    const state = signState(customer);
+    const state = signState(customer, returnHostOf(req));
     const scope = ["pages_show_list", "pages_manage_posts", "pages_read_engagement"].join(",");
 
     const url = new URL("https://www.facebook.com/v21.0/dialog/oauth");
@@ -41,16 +39,19 @@ export function mountFacebookPageOAuth(app: Express): void {
   app.get("/oauth/facebook-page/callback", async (req, res) => {
     const code = String(req.query.code ?? "");
     const state = String(req.query.state ?? "");
-    const customer = verifyState(state);
+    const verified = verifyState(state);
+    const back = verified?.returnHost;
 
     if (req.query.error) {
-      res.status(400).send(`Facebook authorization was denied: ${String(req.query.error_description ?? req.query.error)}`);
+      const reason = String(req.query.error_description ?? req.query.error);
+      redirectToConnections(res, { ok: false, platform: "facebook_page", message: `Facebookでの許可がキャンセルされました: ${reason}` }, back);
       return;
     }
-    if (!code || !customer) {
-      res.status(400).send("invalid or expired oauth state");
+    if (!code || !verified) {
+      redirectToConnections(res, invalidStateResult("facebook_page"), back);
       return;
     }
+    const { customer } = verified;
 
     try {
       const shortLived = await exchangeCodeForToken(code);
@@ -67,9 +68,10 @@ export function mountFacebookPageOAuth(app: Express): void {
         expiresAt: null,
       });
 
-      res.send(`Facebookページ「${page.name}」を ${customer} に連携しました。このタブは閉じて構いません。`);
+      redirectToConnections(res, { ok: true, platform: "facebook_page", accountName: page.name }, back);
     } catch (err) {
-      res.status(502).send(`Facebookページ連携に失敗しました: ${err instanceof Error ? err.message : String(err)}`);
+      const message = `Facebookページ連携に失敗しました: ${err instanceof Error ? err.message : String(err)}`;
+      redirectToConnections(res, { ok: false, platform: "facebook_page", message }, back);
     }
   });
 }
@@ -84,26 +86,7 @@ function requireEnv(name: string): string {
   return value;
 }
 
-function signState(customer: string): string {
-  const payload = `${customer}.${Date.now()}`;
-  const sig = createHmac("sha256", requireEnv("OAUTH_STATE_SECRET")).update(payload).digest("base64url");
-  return `${payload}.${sig}`;
-}
 
-function verifyState(state: string): string | undefined {
-  const parts = state.split(".");
-  if (parts.length !== 3) return undefined;
-  const [customer, tsRaw, sig] = parts;
-  const payload = `${customer}.${tsRaw}`;
-  const expected = createHmac("sha256", requireEnv("OAUTH_STATE_SECRET")).update(payload).digest("base64url");
-  const a = Buffer.from(sig);
-  const b = Buffer.from(expected);
-  if (a.length !== b.length || !timingSafeEqual(a, b)) return undefined;
-
-  const ts = Number(tsRaw);
-  if (!Number.isFinite(ts) || Date.now() - ts > STATE_TTL_MS) return undefined;
-  return customer;
-}
 
 async function exchangeCodeForToken(code: string): Promise<{ access_token: string }> {
   const url = new URL("https://graph.facebook.com/v21.0/oauth/access_token");

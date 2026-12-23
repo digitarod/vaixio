@@ -28,7 +28,7 @@ export function AuditPage() {
   return (
     <section className="console-enter">
       <PageHeader
-        eyebrow="OBSERVABILITY / 02"
+        eyebrow="OBSERVABILITY / 03"
         title="実行履歴"
         description="人とAIのすべての実行を追跡。結果、実行時間、dry runの状態を一つの画面で確認できます。"
       />

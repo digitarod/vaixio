@@ -8,13 +8,14 @@ import { Field } from "../ui/Field";
 import { GoogleLoginLink } from "./GoogleLoginLink";
 
 interface RegisterFormProps {
+  /** 招待リンクのトークン。これが登録先の顧客を決める。 */
+  inviteToken: string;
   onSuccess: (email: string) => void;
 }
 
 export const MIN_PASSWORD_LENGTH = 10;
 
-export function RegisterForm({ onSuccess }: RegisterFormProps) {
-  const [customerSlug, setCustomerSlug] = useState("");
+export function RegisterForm({ inviteToken, onSuccess }: RegisterFormProps) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [passwordConfirm, setPasswordConfirm] = useState("");
@@ -36,7 +37,7 @@ export function RegisterForm({ onSuccess }: RegisterFormProps) {
 
     setIsSubmitting(true);
     try {
-      const result = await register(customerSlug, email, password);
+      const result = await register(inviteToken, email, password);
       onSuccess(result.email);
     } catch (err) {
       setError(err instanceof ApiError ? translateApiError(err.code) : "通信エラーが発生しました。もう一度お試しください");
@@ -48,14 +49,6 @@ export function RegisterForm({ onSuccess }: RegisterFormProps) {
   return (
     <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
       {error && <Alert variant="error">{error}</Alert>}
-      <Field
-        label="お客様ID"
-        name="customer_slug"
-        required
-        placeholder="例: acme-corp"
-        value={customerSlug}
-        onChange={(e) => setCustomerSlug(e.target.value)}
-      />
       <Field
         label="メールアドレス"
         type="email"
@@ -92,10 +85,7 @@ export function RegisterForm({ onSuccess }: RegisterFormProps) {
         または
         <div className="h-px flex-1 bg-slate-200" />
       </div>
-      <GoogleLoginLink customerSlug={customerSlug || undefined} />
-      <p className="text-xs text-slate-400">
-        Googleで登録する場合も、上の「お客様ID」欄への入力が必要です。
-      </p>
+      <GoogleLoginLink inviteToken={inviteToken} />
     </form>
   );
 }

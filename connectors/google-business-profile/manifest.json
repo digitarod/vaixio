@@ -1,6 +1,6 @@
 {
   "platform": "google_business_profile",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "tools": [
     {
       "name": "google_business_profile.location.list",
@@ -19,7 +19,21 @@
       "description": "指定した口コミ(レビュー)に返信/返信内容を更新する",
       "inputSchema": "schemas/review-reply.json",
       "destructive": true
+    },
+    {
+      "name": "google_business_profile.post.create",
+      "description": "ビジネス拠点に投稿（ローカル投稿・最新情報）を作成する。写真は公開URLで1枚まで",
+      "inputSchema": "schemas/post-create.json",
+      "destructive": true
+    },
+    {
+      "name": "google_business_profile.photo.add",
+      "description": "ビジネスプロフィールの「写真」に画像を追加する（カテゴリ: その他/ADDITIONAL）",
+      "inputSchema": "schemas/photo-add.json",
+      "destructive": true
     }
   ],
-  "auth": { "type": "oauth2_google_business_profile" }
+  "auth": {
+    "type": "oauth2_google_business_profile"
+  }
 }

@@ -1,9 +1,7 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
 import type { Express } from "express";
 import { saveOAuthToken } from "../../core/auth-vault/token-store.js";
 import { loadCustomerConfig } from "../../core/registry/customer-config.js";
-
-const STATE_TTL_MS = 10 * 60 * 1000;
+import { invalidStateResult, redirectToConnections, returnHostOf, signState, verifyState } from "./oauth-flow.js";
 
 /**
  * Instagram Business Login（Facebookページ不要の Instagram API with Instagram Login）。
@@ -23,7 +21,7 @@ export function mountInstagramOAuth(app: Express): void {
 
     const appId = requireEnv("INSTAGRAM_APP_ID");
     const redirectUri = callbackUrl();
-    const state = signState(customer);
+    const state = signState(customer, returnHostOf(req));
     const scope = ["instagram_business_basic", "instagram_business_content_publish"].join(",");
 
     const authorizeUrl = new URL("https://www.instagram.com/oauth/authorize");
@@ -39,16 +37,19 @@ export function mountInstagramOAuth(app: Express): void {
   app.get("/oauth/instagram/callback", async (req, res) => {
     const code = String(req.query.code ?? "");
     const state = String(req.query.state ?? "");
-    const customer = verifyState(state);
+    const verified = verifyState(state);
+    const back = verified?.returnHost;
 
     if (req.query.error) {
-      res.status(400).send(`Instagram authorization was denied: ${String(req.query.error_description ?? req.query.error)}`);
+      const reason = String(req.query.error_description ?? req.query.error);
+      redirectToConnections(res, { ok: false, platform: "instagram", message: `Instagramでの許可がキャンセルされました: ${reason}` }, back);
       return;
     }
-    if (!code || !customer) {
-      res.status(400).send("invalid or expired oauth state");
+    if (!code || !verified) {
+      redirectToConnections(res, invalidStateResult("instagram"), back);
       return;
     }
+    const { customer } = verified;
 
     try {
       const shortLived = await exchangeCodeForToken(code);
@@ -65,11 +66,10 @@ export function mountInstagramOAuth(app: Express): void {
         expiresAt: new Date(Date.now() + longLived.expires_in * 1000).toISOString(),
       });
 
-      res.send(
-        `Instagramアカウント @${profile.username} を ${customer} に連携しました。このタブは閉じて構いません。`,
-      );
+      redirectToConnections(res, { ok: true, platform: "instagram", accountName: `@${profile.username}` }, back);
     } catch (err) {
-      res.status(502).send(`Instagram連携に失敗しました: ${err instanceof Error ? err.message : String(err)}`);
+      const message = `Instagram連携に失敗しました: ${err instanceof Error ? err.message : String(err)}`;
+      redirectToConnections(res, { ok: false, platform: "instagram", message }, back);
     }
   });
 }
@@ -84,26 +84,7 @@ function requireEnv(name: string): string {
   return value;
 }
 
-function signState(customer: string): string {
-  const payload = `${customer}.${Date.now()}`;
-  const sig = createHmac("sha256", requireEnv("OAUTH_STATE_SECRET")).update(payload).digest("base64url");
-  return `${payload}.${sig}`;
-}
 
-function verifyState(state: string): string | undefined {
-  const parts = state.split(".");
-  if (parts.length !== 3) return undefined;
-  const [customer, tsRaw, sig] = parts;
-  const payload = `${customer}.${tsRaw}`;
-  const expected = createHmac("sha256", requireEnv("OAUTH_STATE_SECRET")).update(payload).digest("base64url");
-  const a = Buffer.from(sig);
-  const b = Buffer.from(expected);
-  if (a.length !== b.length || !timingSafeEqual(a, b)) return undefined;
-
-  const ts = Number(tsRaw);
-  if (!Number.isFinite(ts) || Date.now() - ts > STATE_TTL_MS) return undefined;
-  return customer;
-}
 
 async function exchangeCodeForToken(code: string): Promise<{ access_token: string }> {
   const form = new URLSearchParams({

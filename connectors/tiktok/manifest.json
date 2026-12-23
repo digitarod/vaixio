@@ -1,0 +1,25 @@
+{
+  "platform": "tiktok",
+  "version": "0.1.0",
+  "tools": [
+    {
+      "name": "tiktok.creator.info",
+      "description": "連携済みTikTokアカウント（投稿先）の情報を取得する。投稿前に必ず呼び、投稿先のアカウント名・選べる公開範囲(privacyLevelOptions)・コメント/デュエット/スティッチの可否・動画の最大秒数を確認する",
+      "inputSchema": "schemas/creator-info.json",
+      "destructive": false
+    },
+    {
+      "name": "tiktok.post.create",
+      "description": "TikTokに動画または画像を投稿する。mode=inbox はTikTokアプリの受信箱へ下書き送信（最後の投稿操作は人がアプリで行う）、mode=direct は直接投稿。投稿は非同期で、完了確認は tiktok.post.status で行う。アプリが監査前の間、direct は自動で非公開(SELF_ONLY)になる",
+      "inputSchema": "schemas/post-create.json",
+      "destructive": true
+    },
+    {
+      "name": "tiktok.post.status",
+      "description": "tiktok.post.create が返した publish_id の投稿状態（PROCESSING_DOWNLOAD / SEND_TO_USER_INBOX / PUBLISH_COMPLETE / FAILED など）を取得する",
+      "inputSchema": "schemas/post-status.json",
+      "destructive": false
+    }
+  ],
+  "auth": { "type": "oauth2_tiktok" }
+}

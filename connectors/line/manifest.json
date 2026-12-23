@@ -1,6 +1,6 @@
 {
   "platform": "line",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "tools": [
     {
       "name": "line.message.send",
@@ -13,7 +13,21 @@
       "description": "指定ユーザーのLINEプロフィール(表示名・アイコン等)を取得する",
       "inputSchema": "schemas/profile-get.json",
       "destructive": false
+    },
+    {
+      "name": "line.content.save",
+      "description": "LINEで受け取った画像メッセージをContent APIで取得し、Instagram/Googleビジネスプロフィールが取りに来られる期限付きの公開URLを発行する（JPEG/PNG、10MBまで）",
+      "inputSchema": "schemas/content-save.json",
+      "destructive": false
+    },
+    {
+      "name": "line.message.reply",
+      "description": "Webhookで受け取ったreply tokenでテキストを返信する（通数を消費しない）。クイックリプライボタンを付けられる",
+      "inputSchema": "schemas/message-reply.json",
+      "destructive": true
     }
   ],
-  "auth": { "type": "channel_token" }
+  "auth": {
+    "type": "channel_token"
+  }
 }

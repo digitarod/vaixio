@@ -24,9 +24,15 @@
 - [instagram-connector.md](./instagram-connector.md) — Instagram投稿コネクタ + OAuth連携
 - [line-connector.md](./line-connector.md) — LINEメッセージ送信コネクタ
 - [google-business-profile-connector.md](./google-business-profile-connector.md) — Googleビジネスプロフィール連携（拠点一覧・口コミ取得/返信）
+- [line-image-crosspost.md](./line-image-crosspost.md) — LINEで受け取った写真をInstagram・Googleビジネスプロフィールへ投稿（Webhook受信・LINE上での確認・カルーセル）
 - [facebook-page-connector.md](./facebook-page-connector.md) — Facebookページ投稿コネクタ
+- [tiktok-connector.md](./tiktok-connector.md) — TikTok投稿コネクタ + OAuth連携（フェーズ1。監査用の承認画面はフェーズ2）
+- [oauth-connect-redirect.md](./oauth-connect-redirect.md) — OAuth連携後にダッシュボードの連携ページへ戻して結果を表示する
+- [dashboard-post.md](./dashboard-post.md) — ダッシュボードの投稿画面（TikTokへの投稿・予約投稿、Router経由のツール実行API）
+- [legal-pages.md](./legal-pages.md) — 利用規約・プライバシーポリシーの公開ページ（/terms, /privacy、日英）
 - [scheduled-posts.md](./scheduled-posts.md) — 予約投稿(vaixio.post.schedule): AIエージェントによる未来時刻でのツール実行
 - [database.md](./database.md) — Postgresスキーマとデータの真実の源の方針
+- [customer-access.md](./customer-access.md) — 顧客IDと店名の分離・招待制の登録・SNS連携の本人確認
 - [dashboard-api.md](./dashboard-api.md) — 顧客セルフサービスダッシュボードのバックエンドAPI
 - [dashboard-google-login.md](./dashboard-google-login.md) — ダッシュボードのGoogleログイン
 - [web-dashboard.md](./web-dashboard.md) — ダッシュボードSPA(web/)

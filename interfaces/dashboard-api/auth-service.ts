@@ -1,7 +1,6 @@
-import { findCustomerBySlug } from "../../core/db/repositories/customers.js";
+import { findInviteCustomer, hashInviteToken, redeemDashboardInvite } from "../../core/db/repositories/dashboard-invites.js";
 import { createDashboardSession, deleteSession, findValidSession } from "../../core/db/repositories/dashboard-sessions.js";
 import {
-  createDashboardUser,
   findDashboardUserByEmail,
   findDashboardUserByGoogleId,
   findDashboardUserById,
@@ -18,37 +17,40 @@ export interface AuthResult {
 
 export class AuthError extends Error {
   constructor(
-    public readonly code: "CUSTOMER_NOT_FOUND" | "EMAIL_TAKEN" | "INVALID_CREDENTIALS",
+    public readonly code: "INVITE_INVALID" | "INVITE_REQUIRED" | "EMAIL_TAKEN" | "INVALID_CREDENTIALS",
     message: string,
   ) {
     super(message);
   }
 }
 
-/**
- * §D: v1では「既にfounderが手動でcustomers/<name>/config.yamlをコミット済みの既存顧客」に
- * 限定する。customer_slugが projectToDb 済みの customers テーブルに無ければ登録できない。
- */
+/** 招待元の店名（登録画面の表示用）。招待は消費しない。 */
+export async function resolveInviteCustomerName(inviteToken: string): Promise<string> {
+  const customer = await findInviteCustomer(hashInviteToken(inviteToken));
+  if (!customer) throw new AuthError("INVITE_INVALID", "invite is unknown, expired or already used");
+  return customer.displayName ?? customer.slug;
+}
+
+/** 登録は招待制（specs/customer-access.md §1）。顧客IDを知っているだけでは登録できない。 */
 export async function registerDashboardUser(input: {
-  customerSlug: string;
+  inviteToken: string;
   email: string;
   password: string;
 }): Promise<AuthResult> {
-  const customer = await findCustomerBySlug(input.customerSlug);
-  if (!customer) {
-    throw new AuthError("CUSTOMER_NOT_FOUND", `unknown customer: ${input.customerSlug}`);
-  }
+  // 無効な招待で重いパスワードハッシュ計算をさせないよう、先に確認する（消費は下のトランザクション）。
+  await resolveInviteCustomerName(input.inviteToken);
+  return createAccountFromInvite({
+    tokenHash: hashInviteToken(input.inviteToken),
+    email: input.email,
+    passwordHash: await hashPassword(input.password),
+  });
+}
 
-  const existing = await findDashboardUserByEmail(input.email);
-  if (existing) {
-    throw new AuthError("EMAIL_TAKEN", `email already registered: ${input.email}`);
-  }
-
-  const passwordHash = await hashPassword(input.password);
-  const user = await createDashboardUser({ customerId: customer.id, email: input.email, passwordHash });
-  const session = await createDashboardSession({ dashboardUserId: user.id });
-
-  return { sessionId: session.id, user };
+async function createAccountFromInvite(input: Parameters<typeof redeemDashboardInvite>[0]): Promise<AuthResult> {
+  const redeemed = await redeemDashboardInvite(input);
+  if (!redeemed.ok) throw new AuthError(redeemed.reason, `registration refused: ${redeemed.reason}`);
+  const session = await createDashboardSession({ dashboardUserId: redeemed.user.id });
+  return { sessionId: session.id, user: redeemed.user };
 }
 
 export async function loginDashboardUser(input: { email: string; password: string }): Promise<AuthResult> {
@@ -64,12 +66,12 @@ export async function loginDashboardUser(input: { email: string; password: strin
 
 /**
  * §specs/dashboard-google-login.md: google_id一致→email一致(アカウント統合)→
- * customer_slugがあれば新規作成、の優先順で処理する。
+ * 有効な招待があれば新規作成、の優先順で処理する。
  */
 export async function loginOrRegisterWithGoogle(input: {
   googleId: string;
   email: string;
-  customerSlug: string | undefined;
+  inviteTokenHash: string | undefined;
 }): Promise<AuthResult> {
   const byGoogleId = await findDashboardUserByGoogleId(input.googleId);
   if (byGoogleId) {
@@ -86,20 +88,10 @@ export async function loginOrRegisterWithGoogle(input: {
     return { sessionId: session.id, user: byEmail };
   }
 
-  if (!input.customerSlug) {
-    throw new AuthError(
-      "CUSTOMER_NOT_FOUND",
-      "no existing account for this Google account and no customer_slug provided",
-    );
+  if (!input.inviteTokenHash) {
+    throw new AuthError("INVITE_REQUIRED", "no existing account for this Google account and no invite provided");
   }
-  const customer = await findCustomerBySlug(input.customerSlug);
-  if (!customer) {
-    throw new AuthError("CUSTOMER_NOT_FOUND", `unknown customer: ${input.customerSlug}`);
-  }
-
-  const user = await createDashboardUser({ customerId: customer.id, email: input.email, googleId: input.googleId });
-  const session = await createDashboardSession({ dashboardUserId: user.id });
-  return { sessionId: session.id, user };
+  return createAccountFromInvite({ tokenHash: input.inviteTokenHash, email: input.email, googleId: input.googleId });
 }
 
 export async function logoutDashboardUser(sessionId: string): Promise<void> {

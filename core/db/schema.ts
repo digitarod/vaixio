@@ -80,3 +80,38 @@ export const scheduledPosts = pgTable("scheduled_posts", {
   publishedAt: timestamp("published_at", { withTimezone: true }),
   errorMessage: text("error_message"),
 });
+
+/**
+ * LINEで受け取った画像の投稿下書き（specs/line-image-crosspost.md §8）。DBが唯一の真実の源。
+ * interfaces/webhooks がスタッフとのやり取り（画像→キャプション→確認→投稿）の状態をここに持つ。
+ */
+export const linePostDrafts = pgTable("line_post_drafts", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  customerId: uuid("customer_id")
+    .notNull()
+    .references(() => customers.id),
+  senderId: text("sender_id").notNull(),
+  // collecting | awaiting_caption | awaiting_confirm | posting | posted | partially_failed | failed | cancelled | expired
+  status: text("status").notNull().default("collecting"),
+  caption: text("caption"),
+  media: jsonb("media").notNull().default([]),
+  results: jsonb("results"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+});
+
+/**
+ * ダッシュボード登録用の招待（specs/customer-access.md §1）。1回限り・期限付き。
+ * トークン本体は保存せず、SHA-256ハッシュだけを持つ。
+ */
+export const dashboardInvites = pgTable("dashboard_invites", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  customerId: uuid("customer_id")
+    .notNull()
+    .references(() => customers.id),
+  tokenHash: text("token_hash").notNull().unique(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  usedAt: timestamp("used_at", { withTimezone: true }),
+});

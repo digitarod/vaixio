@@ -15,6 +15,7 @@
 | 顧客の許可ツール一覧・確認ポリシー | `customers/<name>/config.yaml` | `customers`テーブルはベストエフォートの射影のみ。Router/Registryの許可判定には一切使わない |
 | 監査ログ（誰が何をしたか） | `logs/audit/<customer>.jsonl` | `audit_events`テーブルはダッシュボード表示用のベストエフォート射影 |
 | 顧客のダッシュボードログイン情報 | **Postgresが真実の源** | `dashboard_users` / `dashboard_sessions` |
+| LINEで受け取った写真の投稿下書き | **Postgresが真実の源** | `line_post_drafts`（DB未接続ならLINE Webhookは503） |
 
 「ベストエフォート射影」とは: DB未接続・DB障害が発生しても、MCP/RESTのレスポンス
 パス（実際のツール呼び出し）は絶対に壊れないという意味。射影書き込みは必ず
@@ -22,7 +23,7 @@ try/catchで囲み、失敗は握りつぶす。
 
 ### テーブル
 
-- **customers**: `id(uuid)`, `slug(unique)`, `display_name`, timestamps。
+- **customers**: `id(uuid)`, `slug(unique)`, `display_name`（config.yamlの`display_name`）, timestamps。
   `core/registry/customer-config.ts`が`config.yaml`を読み込むたびにupsertする。
   サーバー起動時に`customers/`配下を全件先読みして射影する
   （`preloadAllCustomerConfigs()`。一度もMCP/REST経由で呼ばれたことのない顧客が
@@ -34,6 +35,11 @@ try/catchで囲み、失敗は握りつぶす。
 - **audit_events**: `id`, `customer_id(fk)`, `tool_name`, `args_digest`, `result`,
   `dry_run`, `latency_ms`, `raw(jsonb)`, `occurred_at`。`core/telemetry/audit.ts`が
   JSONL書き込み直後に射影する。
+- **dashboard_invites**: `id`, `customer_id(fk)`, `token_hash(unique)`, `expires_at`（発行から7日）, `used_at`。
+  ダッシュボード登録用の招待（`specs/customer-access.md` §1）。Postgresが真実の源。
+- **line_post_drafts**: `id`, `customer_id(fk)`, `sender_id`（LINE userId）, `status`, `caption`,
+  `media(jsonb)`, `results(jsonb)`, `expires_at`（作成から24時間）, timestamps。
+  LINEで受け取った写真の投稿下書き（`specs/line-image-crosspost.md` §8）。
 
 ### マイグレーション
 

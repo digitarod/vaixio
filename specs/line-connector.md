@@ -43,14 +43,19 @@ VAIXIO基盤に載せ替える最初の一歩として、AIエージェント（
   `UPSTREAM_DOWN`ではなく専用に扱う: `INVALID_INPUT`（「指定のuserIdは友だち追加/
   ブロック解除されていないため取得できません」とhintに書く）。
 
+### ツール3: `line.content.save` / ツール4: `line.message.reply`
+
+`specs/line-image-crosspost.md`（2026-12-19追加）で定義。`line.content.save`（destructive: false）は
+画像メッセージをContent APIで取得して一時公開URL化する。`line.message.reply`（destructive: true）は
+reply tokenでの返信（クイックリプライ付き）。
+
 ## 既知の制約・スコープ外
 
-- **Webhook受信（ユーザーからのメッセージ受信、チャットボット機能）は今回のスコープ外**。
-  これはVAIXIO「チャットボット」パッケージ（P3寄り）の領域であり、署名検証
-  （`X-Line-Signature`）を含む別仕様として扱う。
+- 汎用のWebhook受信（チャットボット機能）は今回のスコープ外。ただし「スタッフが送った写真を
+  Instagram/GBPへ投稿する」用途のWebhook受信と署名検証は`specs/line-image-crosspost.md`で実装済み。
 - グループ/ルームへのメッセージ送信は`to`にgroupId/roomIdを渡せば動く想定だが、
   実機での確認はテキストのuserId宛のみ（fixtureテストの範囲）。
-- 画像・スタンプ・リッチメニュー等、テキスト以外のメッセージタイプは今回未対応。
+- 画像・スタンプ・リッチメニュー等、テキスト以外のメッセージの**送信**は今回未対応。
 - 実際のLINEチャネルアクセストークンでの smoke テストは、顧客のLINE公式アカウントの
   チャネルトークンが用意でき次第、別途`npm run smoke -- line`で行う（本セッションでは
   fixtureテストのみで実施、実APIへの疎通は未確認）。

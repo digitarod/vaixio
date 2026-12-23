@@ -22,6 +22,20 @@
       "when": 1788791773807,
       "tag": "0002_adorable_sasquatch",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797608843721,
+      "tag": "0003_skinny_mystique",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797744445524,
+      "tag": "0004_great_loa",
+      "breakpoints": true
     }
   ]
 }

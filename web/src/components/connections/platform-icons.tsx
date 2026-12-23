@@ -64,3 +64,18 @@ export function LineIcon({ className = "h-4 w-4" }: IconProps) {
     </svg>
   );
 }
+
+export function TikTokIcon({ className = "h-4 w-4" }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
+      <path
+        d="M14 3v11.5a3.5 3.5 0 1 1-3.5-3.5"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path d="M14 3c.4 2.6 2.2 4.4 5 4.6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+    </svg>
+  );
+}

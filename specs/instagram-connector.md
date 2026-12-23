@@ -13,7 +13,7 @@
 
 ### OAuth連携フロー（顧客が自分でInstagramアカウントを連携する）
 
-1. 顧客（または営業担当）がブラウザで `GET /oauth/instagram/start?customer=<slug>`
+1. ダッシュボードにログイン済みの顧客が（`specs/customer-access.md` §2）ブラウザで `GET /oauth/instagram/start?customer=<slug>`
    を開く。`customer`は`customers/<slug>/config.yaml`が存在する既存顧客のみ有効。
 2. サーバーはCSRF対策済み`state`（HMAC署名＋10分TTL）を発行し、
    `https://www.instagram.com/oauth/authorize`（Instagram Business Login方式、

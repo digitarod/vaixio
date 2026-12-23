@@ -4,6 +4,7 @@ import { ConnectionCard } from "./ConnectionCard";
 import { FacebookPageConnectLink } from "./FacebookPageConnectLink";
 import { GoogleBusinessProfileConnectLink } from "./GoogleBusinessProfileConnectLink";
 import { InstagramConnectLink } from "./InstagramConnectLink";
+import { TikTokConnectLink } from "./TikTokConnectLink";
 
 interface ConnectionsListProps {
   connections: Connection[];
@@ -16,6 +17,7 @@ function ConnectLinks({ customerSlug }: { customerSlug: string | undefined }) {
       <InstagramConnectLink customerSlug={customerSlug} />
       <FacebookPageConnectLink customerSlug={customerSlug} />
       <GoogleBusinessProfileConnectLink customerSlug={customerSlug} />
+      <TikTokConnectLink customerSlug={customerSlug} />
     </div>
   );
 }
