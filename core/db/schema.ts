@@ -1,4 +1,4 @@
-import { boolean, jsonb, pgTable, text, timestamp, uuid, bigserial } from "drizzle-orm/pg-core";
+import { boolean, jsonb, pgTable, text, timestamp, unique, uuid, bigserial } from "drizzle-orm/pg-core";
 
 /**
  * customers/<name>/config.yaml の射影（projection）。YAMLが今も真実の源であり、
@@ -115,3 +115,38 @@ export const dashboardInvites = pgTable("dashboard_invites", {
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
   usedAt: timestamp("used_at", { withTimezone: true }),
 });
+
+/**
+ * ダッシュボードの「LINE設定」（specs/dashboard-line-settings.md §2）。DBが唯一の真実の源。
+ * 行がある顧客は config.yaml の line_inbound を使わない。キーは core/auth-vault/secret-box.ts で暗号化済みの値。
+ */
+export const lineSettings = pgTable("line_settings", {
+  customerId: uuid("customer_id")
+    .primaryKey()
+    .references(() => customers.id),
+  channelSecretEnc: text("channel_secret_enc"),
+  accessTokenEnc: text("access_token_enc"),
+  botName: text("bot_name"),
+  targets: jsonb("targets").notNull().default([]),
+  googleLocation: jsonb("google_location"),
+  confirm: boolean("confirm").notNull().default(true),
+  senderCodeHash: text("sender_code_hash"),
+  senderCodeExpiresAt: timestamp("sender_code_expires_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** LINEから写真を送って投稿できるスタッフ（画面で登録した分）。 */
+export const lineSenders = pgTable(
+  "line_senders",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    customerId: uuid("customer_id")
+      .notNull()
+      .references(() => customers.id),
+    userId: text("user_id").notNull(),
+    displayName: text("display_name"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [unique("line_senders_customer_user_unique").on(table.customerId, table.userId)],
+);

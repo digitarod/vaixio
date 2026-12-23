@@ -6,6 +6,8 @@ export interface MeResponse {
   customerSlug: string | undefined;
   /** 画面に出す店名（未設定なら顧客ID） */
   customerName?: string;
+  /** LINEからの投稿が契約に含まれるか（含まれない顧客にはメニューを出さない） */
+  lineAvailable?: boolean;
 }
 
 export interface Connection {

@@ -1,16 +1,16 @@
 import { z } from "zod";
-import { resolveCredential } from "../../core/auth-vault/index.js";
 import type { ToolInvocationResult } from "../../core/domain/schemas.js";
 import type { Connector, ConnectorContext, HealthStatus } from "../../core/ports/connector.js";
+import { resolveLineAccessToken } from "../../core/registry/line-connection.js";
 import { ContentSaveArgs, saveContent } from "./content.js";
 import { MessageReplyArgs, replyMessage } from "./reply.js";
 
 /**
- * LINEコネクタ。顧客ごとのチャネルアクセストークン(vault://<customer>/line)を使う。
- * Instagramと異なりOAuth自己連携は無く、LINE Official Accountの管理画面で発行した
- * トークンを運用者が customers/<name>/config.yaml 経由で設定する運用（仕様: specs/line-connector.md）。
+ * LINEコネクタ。顧客ごとのチャネルアクセストークンを使う（仕様: specs/line-connector.md）。
+ * トークンはお客様がダッシュボードの「LINE設定」で登録したもの、無ければ従来の
+ * vault://<customer>/line（環境変数）。解決は core/registry/line-connection.ts に集約している。
  */
-const LINE_API_BASE = "https://api.line.me/v2/bot";
+const LINE_API_BASE = `${process.env.LINE_API_BASE_URL || "https://api.line.me"}/v2/bot`;
 
 const MessageSendArgs = z.object({
   to: z.string().min(1),
@@ -67,7 +67,7 @@ async function sendMessage(
     return { ok: true, data: { dry_run: true, would_send: { to: args.to, message: args.message } } };
   }
 
-  const token = resolveCredential(`vault://${ctx.customer}/line`);
+  const token = await resolveLineAccessToken(ctx.customer);
   const res = await fetch(`${LINE_API_BASE}/message/push`, {
     method: "POST",
     headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
@@ -79,7 +79,7 @@ async function sendMessage(
 }
 
 async function getProfile(args: z.infer<typeof ProfileGetArgs>, ctx: ConnectorContext): Promise<ToolInvocationResult> {
-  const token = resolveCredential(`vault://${ctx.customer}/line`);
+  const token = await resolveLineAccessToken(ctx.customer);
   const res = await fetch(`${LINE_API_BASE}/profile/${encodeURIComponent(args.userId)}`, {
     headers: { Authorization: `Bearer ${token}` },
   });

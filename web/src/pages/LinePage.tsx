@@ -1,0 +1,51 @@
+import { useCallback, useEffect, useState } from "react";
+import { describeLineError, fetchLine, type LineOverview } from "../api/line";
+import { PageHeader } from "../components/layout/PageHeader";
+import { LineConnectionCard } from "../components/line/LineConnectionCard";
+import { LinePostingCard } from "../components/line/LinePostingCard";
+import { LineSendersCard } from "../components/line/LineSendersCard";
+import { Alert } from "../components/ui/Alert";
+import { Spinner } from "../components/ui/Spinner";
+
+/** LINEの写真投稿の設定。仕様: specs/dashboard-line-settings.md */
+export function LinePage() {
+  const [line, setLine] = useState<LineOverview | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const reload = useCallback(async () => setLine(await fetchLine()), []);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetchLine()
+      .then((next) => {
+        if (!cancelled) setLine(next);
+      })
+      .catch((err: unknown) => {
+        if (!cancelled) setError(describeLineError(err));
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const editable = line?.connected && line.managedBy === "dashboard";
+
+  return (
+    <section className="console-enter">
+      <PageHeader eyebrow="LINE / 04" title="LINE設定" description="スタッフがお店のLINEに送った写真を、InstagramやGoogleに投稿するための設定です。" />
+      {error ? (
+        <Alert variant="error">{error}</Alert>
+      ) : line === null ? (
+        <Spinner label="LINEの設定を読み込んでいます..." />
+      ) : !line.available ? (
+        <Alert variant="warning">この契約ではLINEからの投稿がまだ有効になっていません。担当者にお問い合わせください。</Alert>
+      ) : (
+        <div className="flex max-w-3xl flex-col gap-6">
+          <LineConnectionCard line={line} onChange={setLine} onReload={reload} />
+          {editable && <LinePostingCard line={line} onChange={setLine} />}
+          {editable && <LineSendersCard line={line} onReload={reload} />}
+        </div>
+      )}
+    </section>
+  );
+}

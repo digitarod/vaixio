@@ -34,5 +34,6 @@
 - [database.md](./database.md) — Postgresスキーマとデータの真実の源の方針
 - [customer-access.md](./customer-access.md) — 顧客IDと店名の分離・招待制の登録・SNS連携の本人確認
 - [dashboard-api.md](./dashboard-api.md) — 顧客セルフサービスダッシュボードのバックエンドAPI
+- [dashboard-line-settings.md](./dashboard-line-settings.md) — ダッシュボードのLINE設定画面（キー・投稿先・送信スタッフ）
 - [dashboard-google-login.md](./dashboard-google-login.md) — ダッシュボードのGoogleログイン
 - [web-dashboard.md](./web-dashboard.md) — ダッシュボードSPA(web/)

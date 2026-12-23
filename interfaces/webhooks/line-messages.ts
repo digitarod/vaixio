@@ -95,6 +95,8 @@ function aspectWarnings(media: LineDraftMedia[], config: LineInboundConfig): str
 
 export const TOO_MANY_IMAGES = `写真は1回の投稿につき${MAX_IMAGES}枚までです。${MAX_IMAGES + 1}枚目以降は追加していません。`;
 export const VIDEO_NOT_SUPPORTED = "動画には対応していません。写真（JPEG/PNG）を送ってください。";
+export const REGISTERED = "登録しました。このトークに写真を送ると投稿できます。";
+export const NO_TARGETS = "投稿先がまだ設定されていません。VAIXIOの「LINE設定」で投稿先を選んでください。";
 export const DRAFT_GONE = "この投稿はすでに処理済みか、期限切れです。もう一度写真から送ってください。";
 export const CANCELLED = "取り消しました。写真は削除しました。";
 export const POSTING = "投稿しています。完了したらお知らせします。";

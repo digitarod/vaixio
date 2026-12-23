@@ -1,9 +1,9 @@
 import { z } from "zod";
-import { resolveCredential } from "../../core/auth-vault/index.js";
 import type { ToolInvocationResult } from "../../core/domain/schemas.js";
 import { sniffImage } from "../../core/media/image-info.js";
 import { publicMediaUrl, saveMedia } from "../../core/media/media-store.js";
 import type { ConnectorContext } from "../../core/ports/connector.js";
+import { resolveLineAccessToken } from "../../core/registry/line-connection.js";
 
 /**
  * line.content.save: LINEで受け取った画像をContent APIで取得し、一時メディアストアに保存して
@@ -22,7 +22,7 @@ export async function saveContent(
   args: z.infer<typeof ContentSaveArgs>,
   ctx: ConnectorContext,
 ): Promise<ToolInvocationResult> {
-  const token = resolveCredential(`vault://${ctx.customer}/line`);
+  const token = await resolveLineAccessToken(ctx.customer);
   const res = await fetch(`${LINE_DATA_API_BASE}/message/${args.message_id}/content`, {
     headers: { Authorization: `Bearer ${token}` },
   });

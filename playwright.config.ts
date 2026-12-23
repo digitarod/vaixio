@@ -33,6 +33,9 @@ export default defineConfig({
       VAIXIO_ALLOWED_HOSTS: "",
       // 連携の本人確認（specs/customer-access.md §2）の結果画面への戻り先。
       VAIXIO_PUBLIC_BASE_URL: `http://127.0.0.1:${PORT}`,
+      // LINE設定の画面テスト（e2e/line-settings.spec.ts）が立てる模擬LINEサーバーにつなぐ。
+      LINE_API_BASE_URL: "http://127.0.0.1:3599",
+      VAULT_ENCRYPTION_KEY: Buffer.alloc(32, 5).toString("base64"),
     },
   },
 });

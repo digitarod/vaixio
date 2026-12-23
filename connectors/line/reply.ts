@@ -1,13 +1,13 @@
 import { z } from "zod";
-import { resolveCredential } from "../../core/auth-vault/index.js";
 import type { ToolInvocationResult } from "../../core/domain/schemas.js";
 import type { ConnectorContext } from "../../core/ports/connector.js";
+import { resolveLineAccessToken } from "../../core/registry/line-connection.js";
 
 /**
  * line.message.reply: Webhookで受け取ったreply tokenで返信する（無料・通数を消費しない）。
  * クイックリプライ（postback/メッセージ）ボタンを付けられる。specs/line-image-crosspost.md §6・§7。
  */
-const LINE_API_BASE = "https://api.line.me/v2/bot";
+const LINE_API_BASE = `${process.env.LINE_API_BASE_URL || "https://api.line.me"}/v2/bot`;
 
 const QuickReplyItem = z.object({
   label: z.string().min(1).max(20),
@@ -34,7 +34,7 @@ export async function replyMessage(
     message.quickReply = { items: args.quick_reply.map(toQuickReplyItem) };
   }
 
-  const token = resolveCredential(`vault://${ctx.customer}/line`);
+  const token = await resolveLineAccessToken(ctx.customer);
   const res = await fetch(`${LINE_API_BASE}/message/reply`, {
     method: "POST",
     headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },

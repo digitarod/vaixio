@@ -1,4 +1,5 @@
 import { NavLink, Outlet } from "react-router-dom";
+import { useAuth } from "../../auth/AuthContext";
 import { BrandLockup } from "../brand/BrandLockup";
 import { TopBar } from "./TopBar";
 
@@ -8,12 +9,16 @@ const NAV_INACTIVE = "text-white/48 hover:bg-white/[0.05] hover:text-white/82";
 const MOBILE_BASE = "relative flex-1 px-3 py-3 text-center text-xs font-medium transition-colors";
 
 function Navigation({ mobile = false }: { mobile?: boolean }) {
+  const { user } = useAuth();
   if (mobile) {
     return (
       <nav className="flex border-b border-[#e6e3eb] bg-white/92 px-4 backdrop-blur-xl lg:hidden" aria-label="メインナビゲーション">
         <NavLink to="/connections" className={({ isActive }) => `${MOBILE_BASE} ${isActive ? "text-brand-700 after:absolute after:inset-x-5 after:bottom-0 after:h-0.5 after:bg-brand-600" : "text-[#77717e]"}`}>連携サービス</NavLink>
         <NavLink to="/post" className={({ isActive }) => `${MOBILE_BASE} ${isActive ? "text-brand-700 after:absolute after:inset-x-5 after:bottom-0 after:h-0.5 after:bg-brand-600" : "text-[#77717e]"}`}>投稿</NavLink>
         <NavLink to="/audit" className={({ isActive }) => `${MOBILE_BASE} ${isActive ? "text-brand-700 after:absolute after:inset-x-5 after:bottom-0 after:h-0.5 after:bg-brand-600" : "text-[#77717e]"}`}>実行履歴</NavLink>
+        {user?.lineAvailable && (
+          <NavLink to="/line" className={({ isActive }) => `${MOBILE_BASE} ${isActive ? "text-brand-700 after:absolute after:inset-x-5 after:bottom-0 after:h-0.5 after:bg-brand-600" : "text-[#77717e]"}`}>LINE設定</NavLink>
+        )}
       </nav>
     );
   }
@@ -30,6 +35,11 @@ function Navigation({ mobile = false }: { mobile?: boolean }) {
       <NavLink to="/audit" className={({ isActive }) => `${NAV_BASE} ${isActive ? NAV_ACTIVE : NAV_INACTIVE}`}>
         {({ isActive }) => <><span className={`h-1.5 w-1.5 rounded-full ${isActive ? "bg-[#a596ff] shadow-[0_0_10px_#8d7cff]" : "bg-white/20"}`} /><span>実行履歴</span><span className="ml-auto font-mono text-[8px] tracking-wider text-white/25">03</span></>}
       </NavLink>
+      {user?.lineAvailable && (
+        <NavLink to="/line" className={({ isActive }) => `${NAV_BASE} ${isActive ? NAV_ACTIVE : NAV_INACTIVE}`}>
+          {({ isActive }) => <><span className={`h-1.5 w-1.5 rounded-full ${isActive ? "bg-[#a596ff] shadow-[0_0_10px_#8d7cff]" : "bg-white/20"}`} /><span>LINE設定</span><span className="ml-auto font-mono text-[8px] tracking-wider text-white/25">04</span></>}
+        </NavLink>
+      )}
     </nav>
   );
 }
