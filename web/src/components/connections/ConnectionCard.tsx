@@ -52,7 +52,7 @@ export function ConnectionCard({ connection }: { connection: Connection }) {
           <Badge tone={expired ? "red" : "amber"}>{expired ? "期限切れ" : "まもなく期限切れ"}</Badge>
         )}
         <p className={`text-xs ${warning ? "font-medium text-amber-700" : "text-[#89828f]"}`}>
-          {autoRefresh ? "自動更新（期限切れの心配はありません）" : formatExpiry(connection.expiresAt)}
+          {autoRefresh ? "自動で更新します" : formatExpiry(connection.expiresAt)}
         </p>
       </div>
     </Card>

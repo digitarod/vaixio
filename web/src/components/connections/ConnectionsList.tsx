@@ -9,26 +9,38 @@ import { TikTokConnectLink } from "./TikTokConnectLink";
 interface ConnectionsListProps {
   connections: Connection[];
   customerSlug: string | undefined;
+  /** 契約に含まれるサービス。含まれないサービスの連携ボタンは出さない */
+  connectable: string[];
 }
 
-function ConnectLinks({ customerSlug }: { customerSlug: string | undefined }) {
+const CONNECT_LINKS = [
+  { platform: "instagram", Link: InstagramConnectLink },
+  { platform: "facebook_page", Link: FacebookPageConnectLink },
+  { platform: "google_business_profile", Link: GoogleBusinessProfileConnectLink },
+  { platform: "tiktok", Link: TikTokConnectLink },
+];
+
+function ConnectLinks({ customerSlug, connectable }: Omit<ConnectionsListProps, "connections">) {
   return (
     <div className="flex flex-wrap items-center gap-2.5">
-      <InstagramConnectLink customerSlug={customerSlug} />
-      <FacebookPageConnectLink customerSlug={customerSlug} />
-      <GoogleBusinessProfileConnectLink customerSlug={customerSlug} />
-      <TikTokConnectLink customerSlug={customerSlug} />
+      {CONNECT_LINKS.filter(({ platform }) => connectable.includes(platform)).map(({ platform, Link }) => (
+        <Link key={platform} customerSlug={customerSlug} />
+      ))}
     </div>
   );
 }
 
-export function ConnectionsList({ connections, customerSlug }: ConnectionsListProps) {
+export function ConnectionsList({ connections, customerSlug, connectable }: ConnectionsListProps) {
   if (connections.length === 0) {
     return (
       <EmptyState
         title="まだ連携済みのサービスがありません"
-        description="Instagram・Facebookページ・Googleビジネスプロフィールと連携すると、投稿の自動化や実行履歴の確認がここでできるようになります。"
-        action={<ConnectLinks customerSlug={customerSlug} />}
+        description={
+          connectable.length > 0
+            ? "サービスと連携すると、投稿の自動化や実行履歴の確認がここでできるようになります。"
+            : "この契約には、ここで連携するサービスが含まれていません。"
+        }
+        action={<ConnectLinks customerSlug={customerSlug} connectable={connectable} />}
       />
     );
   }
@@ -40,7 +52,7 @@ export function ConnectionsList({ connections, customerSlug }: ConnectionsListPr
           <p className="font-mono text-[9px] tracking-[0.16em] text-[#9187ac]">ACTIVE CONNECTIONS</p>
           <h2 className="mt-1.5 text-sm font-semibold text-[#514b58]">連携中のサービス</h2>
         </div>
-        <ConnectLinks customerSlug={customerSlug} />
+        <ConnectLinks customerSlug={customerSlug} connectable={connectable} />
       </div>
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
         {connections.map((connection) => (
