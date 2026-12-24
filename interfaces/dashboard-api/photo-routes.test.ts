@@ -98,6 +98,7 @@ describe("dashboard photo routes", () => {
     const res = await post({ photo_ids: ids, caption: " 新作です ", targets: ["instagram", "google_business_profile"], google_location: google });
     expect(res.status).toBe(200);
     expect(await res.json()).toMatchObject({ status: "posted" });
+    expect(handleToolCall.mock.calls.map(([call]) => call.forceDryRun)).toEqual([true, true, true]);
     expect(handleToolCall.mock.calls.map(([call]) => [call.toolName, call.customer, call.args])).toEqual([
       ["instagram.post.create", "acme", { caption: "新作です", media: urls.map((url) => ({ url, type: "image" })), dry_run: true }],
       ["google_business_profile.post.create", "acme", { ...google, summary: "新作です", photo_url: urls[0], dry_run: true }],
@@ -111,6 +112,7 @@ describe("dashboard photo routes", () => {
       photo_ids: [await uploadId()], caption: "a", dry_run: false,
       targets: ["instagram", "google_business_profile"], google_location: { account_id: "1", location_id: "2" },
     });
+    expect(handleToolCall.mock.calls[0][0]).not.toHaveProperty("forceDryRun");
     expect(await res.json()).toMatchObject({
       status: "partially_failed",
       results: [{ target: "instagram", ok: true }, { target: "google_business_profile", ok: false, error_code: "AUTH_EXPIRED" }],

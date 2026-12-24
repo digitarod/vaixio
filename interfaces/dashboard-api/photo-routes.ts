@@ -121,7 +121,15 @@ export function mountDashboardPhotos(app: Express, router: Router, resolveSlug: 
       const outcome = await publishDraft(
         { caption: body.caption, media: body.photo_ids.map((id) => ({ url: publicMediaUrl(id) })) },
         { targets: body.targets, google_business_profile: body.google_location },
-        (toolName, args) => router.handleToolCall({ toolName, args: { ...args, dry_run: body.dry_run }, customer: slug, traceId }),
+        (toolName, args) =>
+          router.handleToolCall({
+            toolName,
+            args: { ...args, dry_run: body.dry_run },
+            customer: slug,
+            traceId,
+            // 顧客の confirm_policy によっては引数の dry_run が見られないため、確認では必ず試し実行にする。
+            ...(body.dry_run ? { forceDryRun: true } : {}),
+          }),
       );
       if (!body.dry_run) {
         const expiresAt = new Date(Date.now() + RETENTION_MS);
