@@ -17,13 +17,14 @@ async function register(page: Page, customer: string): Promise<void> {
 
 /** ブラウザで描いた、透明部分のあるPNG。 */
 async function png(page: Page, width: number, height: number): Promise<Buffer> {
-  const base64 = await page.evaluate(([w, h]) => {
-    const canvas = Object.assign(document.createElement("canvas"), { width: w, height: h });
-    const context = canvas.getContext("2d")!;
+  // ルートのtsconfigはブラウザの型（document等）を持たないため、文字列で渡す
+  const base64 = await page.evaluate<string>(`(() => {
+    const canvas = Object.assign(document.createElement("canvas"), { width: ${width}, height: ${height} });
+    const context = canvas.getContext("2d");
     context.fillStyle = "#c06";
-    context.fillRect(0, 0, w / 2, h);
+    context.fillRect(0, 0, ${width} / 2, ${height});
     return canvas.toDataURL("image/png").split(",")[1];
-  }, [width, height]);
+  })()`);
   return Buffer.from(base64, "base64");
 }
 
