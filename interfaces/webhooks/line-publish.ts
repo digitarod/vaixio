@@ -13,7 +13,17 @@ export interface PublishOutcome {
   results: LineDraftResult[];
 }
 
-export async function publishDraft(draft: LineDraft, config: LineInboundConfig, callTool: CallTool): Promise<PublishOutcome> {
+/** 画面からの写真投稿（specs/dashboard-photo-post.md）とも共用する。 */
+export interface PublishInput {
+  caption: LineDraft["caption"];
+  media: Array<{ url: string }>;
+}
+
+export async function publishDraft(
+  draft: PublishInput,
+  config: Pick<LineInboundConfig, "targets" | "google_business_profile">,
+  callTool: CallTool,
+): Promise<PublishOutcome> {
   const caption = draft.caption ?? "";
   const urls = draft.media.map((m) => m.url);
   const main: LineDraftResult[] = [];

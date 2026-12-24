@@ -22,6 +22,8 @@ const KNOWN_ERRORS: Record<string, string> = {
   MANAGED_BY_CONFIG: "このお店は設定ファイルで管理しているため、画面からは変更できません",
   OWN_CUSTOMER: "自分が所属するお店は停止できません",
   ADMIN_UNAVAILABLE: "処理できませんでした。時間をおいて、もう一度お試しください",
+  RATE_LIMITED: "投稿先の回数制限に達しました。時間をおいて、もう一度お試しください",
+  PHOTO_TOO_LARGE: "写真が大きすぎます。10MBまでの写真を選んでください",
   UNKNOWN_ERROR: "エラーが発生しました。時間をおいて再度お試しください",
 };
 

@@ -6,6 +6,7 @@ import { Router } from "../../core/router/index.js";
 import { mountDashboardAdmin } from "../dashboard-api/admin-routes.js";
 import { mountDashboardApi } from "../dashboard-api/mount.js";
 import { mountDashboardLine } from "../dashboard-api/line-routes.js";
+import { mountDashboardPhotos } from "../dashboard-api/photo-routes.js";
 import { mountDashboardTools } from "../dashboard-api/tool-routes.js";
 import { mountGoogleAuth } from "../dashboard-api/google-auth.js";
 import { mountConnectGuard } from "../oauth/connect-guard.js";
@@ -47,6 +48,7 @@ async function main(): Promise<void> {
   mountDashboardAdmin(app);
   mountDashboardTools(app, router);
   mountDashboardLine(app, router);
+  mountDashboardPhotos(app, router);
   mountGoogleAuth(app);
   mountMedia(app);
   mountDashboardWeb(app);
