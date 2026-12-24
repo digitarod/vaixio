@@ -10,6 +10,7 @@ import {
   resolveInviteCustomerName,
 } from "./auth-service.js";
 import { loadCustomerConfig } from "../../core/registry/customer-config.js";
+import { connectablePlatforms } from "./connectable.js";
 import { availabilityOf } from "./line-service.js";
 import { type AuthedRequest, readSessionCookie, requireAuth, SESSION_COOKIE, setSessionCookie } from "./session.js";
 
@@ -79,12 +80,14 @@ export function mountDashboardApi(app: Express): void {
     const user = (req as AuthedRequest).dashboardUser;
     const customer = await findCustomerById(user.customerId);
     const config = customer ? await loadCustomerConfig(customer.slug) : undefined;
+    const allowedTools = config?.allowed_tools ?? [];
     res.json({
       email: user.email,
       customerSlug: customer?.slug,
       customerName: customer?.displayName ?? customer?.slug,
       isAdmin: user.isAdmin,
-      lineAvailable: availabilityOf(config?.allowed_tools ?? []).available,
+      lineAvailable: availabilityOf(allowedTools).available,
+      connectable: connectablePlatforms(allowedTools),
     });
   });
 

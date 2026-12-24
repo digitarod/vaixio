@@ -3,9 +3,16 @@ import { describe, expect, it } from "vitest";
 import type { Connection } from "../../api/types";
 import { ConnectionsList } from "./ConnectionsList";
 
+const ALL = ["instagram", "facebook_page", "google_business_profile", "tiktok"];
+
 describe("ConnectionsList", () => {
+  it("契約に含まれないサービスの連携ボタンは出さない", () => {
+    render(<ConnectionsList connections={[]} customerSlug="acme-corp" connectable={["instagram"]} />);
+    expect(screen.getAllByRole("link").map((link) => link.textContent)).toEqual(["Instagramを連携する"]);
+  });
+
   it("renders an empty state with a prominent connect link when there are no connections", () => {
-    render(<ConnectionsList connections={[]} customerSlug="acme-corp" />);
+    render(<ConnectionsList connections={[]} customerSlug="acme-corp" connectable={ALL} />);
 
     expect(screen.getByText("まだ連携済みのサービスがありません")).toBeInTheDocument();
     const link = screen.getByRole("link", { name: "Instagramを連携する" });
@@ -22,7 +29,7 @@ describe("ConnectionsList", () => {
     const connections: Connection[] = [
       { platform: "instagram", accountName: "vaixio_official", expiresAt: "2027-01-01T00:00:00.000Z" },
     ];
-    render(<ConnectionsList connections={connections} customerSlug="acme-corp" />);
+    render(<ConnectionsList connections={connections} customerSlug="acme-corp" connectable={ALL} />);
 
     expect(screen.getByText("vaixio_official")).toBeInTheDocument();
     expect(screen.getByText("Instagram")).toBeInTheDocument();
@@ -33,7 +40,7 @@ describe("ConnectionsList", () => {
       { platform: "instagram", accountName: "account_a", expiresAt: "2027-01-01T00:00:00.000Z" },
       { platform: "instagram_secondary", accountName: "account_b", expiresAt: null },
     ];
-    render(<ConnectionsList connections={connections} customerSlug="acme-corp" />);
+    render(<ConnectionsList connections={connections} customerSlug="acme-corp" connectable={ALL} />);
 
     expect(screen.getByText("account_a")).toBeInTheDocument();
     expect(screen.getByText("account_b")).toBeInTheDocument();
@@ -46,7 +53,7 @@ describe("ConnectionsList", () => {
   it("shows an expiring-soon warning when expiresAt is within 7 days", () => {
     const soon = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString();
     const connections: Connection[] = [{ platform: "instagram", accountName: "soon_expiring", expiresAt: soon }];
-    render(<ConnectionsList connections={connections} customerSlug="acme-corp" />);
+    render(<ConnectionsList connections={connections} customerSlug="acme-corp" connectable={ALL} />);
 
     expect(screen.getByText("まもなく期限切れ")).toBeInTheDocument();
   });
@@ -56,16 +63,16 @@ describe("ConnectionsList", () => {
     const connections: Connection[] = [
       { platform: "google_business_profile", accountName: "Rod Digital", expiresAt: inOneHour, autoRefresh: true },
     ];
-    render(<ConnectionsList connections={connections} customerSlug="acme-corp" />);
+    render(<ConnectionsList connections={connections} customerSlug="acme-corp" connectable={ALL} />);
 
     expect(screen.queryByText("まもなく期限切れ")).not.toBeInTheDocument();
-    expect(screen.getByText("自動更新（期限切れの心配はありません）")).toBeInTheDocument();
+    expect(screen.getByText("自動で更新します")).toBeInTheDocument();
   });
 
   it("shows an expired warning when expiresAt is in the past", () => {
     const past = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
     const connections: Connection[] = [{ platform: "instagram", accountName: "already_expired", expiresAt: past }];
-    render(<ConnectionsList connections={connections} customerSlug="acme-corp" />);
+    render(<ConnectionsList connections={connections} customerSlug="acme-corp" connectable={ALL} />);
 
     expect(screen.getByText("期限切れ")).toBeInTheDocument();
   });

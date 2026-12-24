@@ -35,10 +35,11 @@ Web経由で全く新規の顧客が自己登録してMCPまで即座に使え�
 | `POST /auth/invite` | 不要 | `{invite_token}` → `{customerName}`。招待元の店名の表示用（消費しない）。無効なら404 `INVITE_INVALID` |
 | `POST /auth/login` | 不要 | `{email, password}`。不一致は401 `INVALID_CREDENTIALS`（存在有無を区別しない文言） |
 | `POST /auth/logout` | Cookie | セッション削除。204 |
-| `GET /me` | Cookie | `{email, customerSlug, customerName, lineAvailable}`。未認証は401 |
+| `GET /me` | Cookie | `{email, customerSlug, customerName, isAdmin, lineAvailable, connectable}`。`connectable`は契約（許可ツール）に含まれるOAuth連携サービスで、画面はこのサービスの連携ボタンだけを出す。未認証は401 |
 | `GET /connections` | Cookie | 自分の顧客に紐づくOAuth連携一覧（`{platform, accountName, expiresAt}[]`。**アクセストークン本体は絶対に返さない**） |
 | `GET /audit` | Cookie | 直近50件の監査イベント（`audit_events`由来、新しい順） |
 | `/line`以下 | Cookie | LINE設定。詳細は `specs/dashboard-line-settings.md` |
+| `/photo-post`以下・`POST /photos` | Cookie | 写真投稿。詳細は `specs/dashboard-photo-post.md` |
 | `GET /tools`・`POST /tools/:toolName` | Cookie | 投稿画面用のツール実行（Router経由）。詳細は `specs/dashboard-post.md` |
 
 ### エラーレスポンス形

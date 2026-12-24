@@ -41,7 +41,7 @@ export function ConnectionsPage() {
       ) : connections === null ? (
         <Spinner label="連携状況を読み込んでいます..." />
       ) : (
-        <ConnectionsList connections={connections} customerSlug={user?.customerSlug} />
+        <ConnectionsList connections={connections} customerSlug={user?.customerSlug} connectable={user?.connectable ?? []} />
       )}
     </section>
   );

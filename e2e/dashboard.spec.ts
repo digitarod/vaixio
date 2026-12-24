@@ -26,8 +26,8 @@ async function fillRegisterForm(page: Page, email: string): Promise<void> {
   await page.getByRole("button", { name: "アカウントを作成" }).click();
 }
 
-async function register(page: Page, email: string): Promise<void> {
-  await page.goto(createInvitePath());
+async function register(page: Page, email: string, customer?: string): Promise<void> {
+  await page.goto(createInvitePath(customer));
   await fillRegisterForm(page, email);
   await expect(page).toHaveURL(/\/connections/);
 }
@@ -75,9 +75,11 @@ test.describe("顧客セルフサービスダッシュボード", () => {
   test("登録直後にログイン状態で連携ページと監査履歴ページを見られる", async ({ page }) => {
     const email = uniqueEmail("flow-e2e");
 
-    await register(page, email);
+    await register(page, email, "sample-salon");
 
-    await expect(page.getByText("Instagramを連携する")).toBeVisible();
+    await expect(page.getByRole("link", { name: "Instagramを連携する" })).toBeVisible();
+    // 契約に含まれないサービスの連携ボタンは出さない
+    await expect(page.getByRole("link", { name: "TikTokを連携する" })).toHaveCount(0);
 
     await page.goto("/audit");
     await expect(page).toHaveURL(/\/audit/);
@@ -139,10 +141,10 @@ test.describe("顧客セルフサービスダッシュボード", () => {
   test("連携ページにTikTok連携リンクが顧客IDつきで表示される", async ({ page }) => {
     const email = uniqueEmail("tiktok-e2e");
 
-    await register(page, email);
+    await register(page, email, "demo");
 
     const link = page.getByRole("link", { name: "TikTokを連携する" }).first();
-    await expect(link).toHaveAttribute("href", "/oauth/tiktok/start?customer=admin");
+    await expect(link).toHaveAttribute("href", "/oauth/tiktok/start?customer=demo");
   });
 
   test("ログイン画面のGoogleボタンは顧客ID無しでstartエンドポイントへリンクする", async ({ page }) => {

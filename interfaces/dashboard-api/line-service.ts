@@ -27,7 +27,7 @@ export class LineSettingsError extends Error {
 }
 
 const REQUIRED_TOOLS = ["line.content.save", "line.message.reply", "line.message.send"];
-const TARGET_TOOLS: Record<LineCrosspostTarget, string[]> = {
+export const TARGET_TOOLS: Record<LineCrosspostTarget, string[]> = {
   instagram: ["instagram.post.create"],
   google_business_profile: ["google_business_profile.post.create", "google_business_profile.photo.add"],
 };

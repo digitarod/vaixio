@@ -74,7 +74,7 @@
 
 ## 既知の制約・スコープ外
 
-- 画面から投稿できるのは v1 では TikTok の動画のみ（画像投稿・Instagram投稿の画面は未対応。APIの許可リストには含む）。
+- このspecは TikTok の動画投稿。写真を Instagram・Google へ投稿する画面は `specs/dashboard-photo-post.md`。
 - 動画ファイルのアップロードは無い。TikTokが取りに行ける公開URL（`TIKTOK_MEDIA_URL_PREFIXES` 配下、
   TikTokで所有確認済みのドメイン）を入力する。
 - 繰り返し予約（毎日2回など）は無い（`specs/scheduled-posts.md` と同じ制約）。
