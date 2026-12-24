@@ -6,6 +6,7 @@ export interface AuthUser {
   customerSlug: string | undefined;
   customerName?: string;
   lineAvailable?: boolean;
+  isAdmin?: boolean;
 }
 
 type AuthStatus = "loading" | "authenticated" | "anonymous";
@@ -27,7 +28,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const refresh = useCallback(async () => {
     try {
       const me = await fetchMe();
-      setUser({ email: me.email, customerSlug: me.customerSlug, customerName: me.customerName, lineAvailable: me.lineAvailable });
+      setUser({ email: me.email, customerSlug: me.customerSlug, customerName: me.customerName, lineAvailable: me.lineAvailable, isAdmin: me.isAdmin });
       setStatus("authenticated");
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) {

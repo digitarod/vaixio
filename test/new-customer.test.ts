@@ -1,7 +1,8 @@
 import yaml from "js-yaml";
 import { describe, expect, it } from "vitest";
 import { CustomerConfig } from "../core/domain/schemas.js";
-import { generateCustomerId, renderCustomerConfig } from "../tools/scaffold/new-customer.js";
+import { generateCustomerId } from "../core/registry/customer-id.js";
+import { renderCustomerConfig } from "../tools/scaffold/new-customer.js";
 
 describe("new-customer", () => {
   it("generates opaque ids that do not repeat", () => {

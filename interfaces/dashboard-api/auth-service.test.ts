@@ -114,14 +114,14 @@ runIfDb("auth-service", () => {
       const inviteToken = await inviteFor(slug);
       const email = `google-new-${Date.now()}@example.com`;
 
-      const result = await loginOrRegisterWithGoogle({ googleId: `g-${Date.now()}-a`, email, inviteTokenHash: hashInviteToken(inviteToken) });
+      const result = await loginOrRegisterWithGoogle({ googleId: `g-${Date.now()}-a`, email, emailVerified: true, inviteTokenHash: hashInviteToken(inviteToken) });
       expect(result.user.email).toBe(email);
       expect(await resolveSession(result.sessionId)).toMatchObject({ email });
     });
 
     it("refuses a brand-new Google account with no invite", async () => {
       await expect(
-        loginOrRegisterWithGoogle({ googleId: `g-${Date.now()}-b`, email: `google-none-${Date.now()}@example.com`, inviteTokenHash: undefined }),
+        loginOrRegisterWithGoogle({ googleId: `g-${Date.now()}-b`, email: `google-none-${Date.now()}@example.com`, emailVerified: true, inviteTokenHash: undefined }),
       ).rejects.toMatchObject({ code: "INVITE_REQUIRED" } satisfies Partial<AuthError>);
     });
 
@@ -131,11 +131,21 @@ runIfDb("auth-service", () => {
       const email = `google-repeat-${Date.now()}@example.com`;
       const googleId = `g-${Date.now()}-c`;
 
-      const first = await loginOrRegisterWithGoogle({ googleId, email, inviteTokenHash: hashInviteToken(inviteToken) });
-      const second = await loginOrRegisterWithGoogle({ googleId, email, inviteTokenHash: undefined });
+      const first = await loginOrRegisterWithGoogle({ googleId, email, emailVerified: true, inviteTokenHash: hashInviteToken(inviteToken) });
+      const second = await loginOrRegisterWithGoogle({ googleId, email, emailVerified: true, inviteTokenHash: undefined });
 
       expect(second.user.id).toBe(first.user.id);
       expect(second.sessionId).not.toBe(first.sessionId);
+    });
+
+    it("does not link or create an account when Google has not verified the email", async () => {
+      const inviteToken = await inviteFor(`auth-test-google-${Date.now()}-e`);
+      const email = `google-unverified-${Date.now()}@example.com`;
+      await registerDashboardUser({ inviteToken, email, password: "hunter2hunter2" });
+
+      await expect(
+        loginOrRegisterWithGoogle({ googleId: `g-${Date.now()}-e`, email, emailVerified: false, inviteTokenHash: undefined }),
+      ).rejects.toMatchObject({ code: "EMAIL_UNVERIFIED" } satisfies Partial<AuthError>);
     });
 
     it("links a Google id to an existing password account with the same email instead of erroring", async () => {
@@ -144,7 +154,7 @@ runIfDb("auth-service", () => {
       const email = `google-link-${Date.now()}@example.com`;
       const passwordAccount = await registerDashboardUser({ inviteToken, email, password: "hunter2hunter2" });
 
-      const linked = await loginOrRegisterWithGoogle({ googleId: `g-${Date.now()}-d`, email, inviteTokenHash: undefined });
+      const linked = await loginOrRegisterWithGoogle({ googleId: `g-${Date.now()}-d`, email, emailVerified: true, inviteTokenHash: undefined });
       expect(linked.user.id).toBe(passwordAccount.user.id);
 
       // 既存のパスワードログインも引き続き使える(アカウント統合であって置き換えではない)。

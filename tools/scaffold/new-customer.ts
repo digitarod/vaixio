@@ -1,19 +1,12 @@
-import { randomInt } from "node:crypto";
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { generateCustomerId } from "../../core/registry/customer-id.js";
 
 /**
  * 新しい顧客の設定ファイルを作る（specs/customer-access.md §3）。
+ * 通常は管理者画面から追加する（specs/admin-console.md）。こちらは設定ファイルで管理したい場合に使う。
  * 使い方: npm run new-customer -- "<店名>"
- * 顧客IDはURLに出るため、店名と無関係なランダム値にする。
  */
-// 紛らわしい 0 1 i l o u を除く
-const ALPHABET = "abcdefghjkmnpqrstvwxyz23456789";
-
-export function generateCustomerId(): string {
-  return `c-${Array.from({ length: 8 }, () => ALPHABET[randomInt(ALPHABET.length)]).join("")}`;
-}
-
 export function renderCustomerConfig(id: string, displayName: string): string {
   return `customer: ${id}
 # 画面に出す店名。いつでも変更できる（顧客IDは変えない）。

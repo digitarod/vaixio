@@ -8,6 +8,8 @@ export interface MeResponse {
   customerName?: string;
   /** LINEからの投稿が契約に含まれるか（含まれない顧客にはメニューを出さない） */
   lineAvailable?: boolean;
+  /** 運営者（specs/admin-console.md §1） */
+  isAdmin?: boolean;
 }
 
 export interface Connection {

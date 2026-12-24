@@ -8,6 +8,7 @@ import {
   touchLastLogin,
   type DashboardUserRecord,
 } from "../../core/db/repositories/dashboard-users.js";
+import { findManagedCustomer } from "../../core/db/repositories/managed-customers.js";
 import { hashPassword, verifyPassword } from "../../core/security/password.js";
 
 export interface AuthResult {
@@ -17,7 +18,7 @@ export interface AuthResult {
 
 export class AuthError extends Error {
   constructor(
-    public readonly code: "INVITE_INVALID" | "INVITE_REQUIRED" | "EMAIL_TAKEN" | "INVALID_CREDENTIALS",
+    public readonly code: "INVITE_INVALID" | "INVITE_REQUIRED" | "EMAIL_TAKEN" | "INVALID_CREDENTIALS" | "CUSTOMER_SUSPENDED" | "EMAIL_UNVERIFIED",
     message: string,
   ) {
     super(message);
@@ -58,10 +59,19 @@ export async function loginDashboardUser(input: { email: string; password: strin
   if (!user || !user.passwordHash || !(await verifyPassword(input.password, user.passwordHash))) {
     throw new AuthError("INVALID_CREDENTIALS", "email or password is incorrect");
   }
+  return startSession(user);
+}
 
+/** 本人確認が済んだ既存アカウントのログイン。利用停止中のお店は拒否する（specs/admin-console.md §5）。 */
+async function startSession(user: DashboardUserRecord): Promise<AuthResult> {
+  if (await isSuspended(user.customerId)) throw new AuthError("CUSTOMER_SUSPENDED", "customer is suspended");
   await touchLastLogin(user.id);
   const session = await createDashboardSession({ dashboardUserId: user.id });
   return { sessionId: session.id, user };
+}
+
+async function isSuspended(customerId: string): Promise<boolean> {
+  return Boolean((await findManagedCustomer(customerId))?.suspendedAt);
 }
 
 /**
@@ -71,21 +81,18 @@ export async function loginDashboardUser(input: { email: string; password: strin
 export async function loginOrRegisterWithGoogle(input: {
   googleId: string;
   email: string;
+  /** Googleが確認済みと返したか。未確認のメールでは統合も新規作成もしない。 */
+  emailVerified: boolean;
   inviteTokenHash: string | undefined;
 }): Promise<AuthResult> {
   const byGoogleId = await findDashboardUserByGoogleId(input.googleId);
-  if (byGoogleId) {
-    await touchLastLogin(byGoogleId.id);
-    const session = await createDashboardSession({ dashboardUserId: byGoogleId.id });
-    return { sessionId: session.id, user: byGoogleId };
-  }
+  if (byGoogleId) return startSession(byGoogleId);
+  if (!input.emailVerified) throw new AuthError("EMAIL_UNVERIFIED", "google account email is not verified");
 
   const byEmail = await findDashboardUserByEmail(input.email);
   if (byEmail) {
     await linkGoogleId(byEmail.id, input.googleId);
-    await touchLastLogin(byEmail.id);
-    const session = await createDashboardSession({ dashboardUserId: byEmail.id });
-    return { sessionId: session.id, user: byEmail };
+    return startSession(byEmail);
   }
 
   if (!input.inviteTokenHash) {
@@ -101,5 +108,6 @@ export async function logoutDashboardUser(sessionId: string): Promise<void> {
 export async function resolveSession(sessionId: string): Promise<DashboardUserRecord | undefined> {
   const session = await findValidSession(sessionId);
   if (!session) return undefined;
-  return findDashboardUserById(session.dashboardUserId);
+  const user = await findDashboardUserById(session.dashboardUserId);
+  return user && !(await isSuspended(user.customerId)) ? user : undefined;
 }

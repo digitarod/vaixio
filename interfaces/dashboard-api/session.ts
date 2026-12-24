@@ -21,6 +21,15 @@ export async function requireAuth(req: Request, res: Response, next: () => void)
   next();
 }
 
+/** requireAuth の後に置く。管理者でない人には、APIがあること自体を知らせない（specs/admin-console.md §1）。 */
+export function requireAdmin(req: Request, res: Response, next: () => void): void {
+  if (!(req as AuthedRequest).dashboardUser.isAdmin) {
+    res.status(404).json({ error: "NOT_FOUND" });
+    return;
+  }
+  next();
+}
+
 export function readSessionCookie(req: Request): string | undefined {
   const header = req.header("cookie");
   if (!header) return undefined;

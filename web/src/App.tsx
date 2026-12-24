@@ -1,7 +1,8 @@
 import { Navigate, Route, Routes } from "react-router-dom";
 import { AuthProvider } from "./auth/AuthContext";
-import { ProtectedRoute, RedirectIfAuthenticated } from "./auth/ProtectedRoute";
+import { AdminRoute, ProtectedRoute, RedirectIfAuthenticated } from "./auth/ProtectedRoute";
 import { DashboardLayout } from "./components/layout/DashboardLayout";
+import { AdminPage } from "./pages/AdminPage";
 import { AuditPage } from "./pages/AuditPage";
 import { ConnectionsPage } from "./pages/ConnectionsPage";
 import { LinePage } from "./pages/LinePage";
@@ -39,6 +40,9 @@ export function App() {
             <Route path="post" element={<PostPage />} />
             <Route path="audit" element={<AuditPage />} />
             <Route path="line" element={<LinePage />} />
+            <Route element={<AdminRoute />}>
+              <Route path="admin" element={<AdminPage />} />
+            </Route>
           </Route>
         </Route>
 

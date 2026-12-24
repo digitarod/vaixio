@@ -12,7 +12,8 @@
 
 | データ | 真実の源 | Postgresの役割 |
 |---|---|---|
-| 顧客の許可ツール一覧・確認ポリシー | `customers/<name>/config.yaml` | `customers`テーブルはベストエフォートの射影のみ。Router/Registryの許可判定には一切使わない |
+| 顧客の許可ツール一覧・確認ポリシー（設定ファイルの顧客） | `customers/<name>/config.yaml` | `customers`テーブルはベストエフォートの射影のみ。Router/Registryの許可判定には一切使わない |
+| 管理者画面で追加したお店の機能・停止状態 | **Postgresが真実の源** | `customer_settings`（DB未接続ならそのお店は拒否。設定ファイルの顧客には影響しない） |
 | 監査ログ（誰が何をしたか） | `logs/audit/<customer>.jsonl` | `audit_events`テーブルはダッシュボード表示用のベストエフォート射影 |
 | 顧客のダッシュボードログイン情報 | **Postgresが真実の源** | `dashboard_users` / `dashboard_sessions` |
 | LINEで受け取った写真の投稿下書き | **Postgresが真実の源** | `line_post_drafts`（DB未接続ならLINE Webhookは503） |

@@ -19,6 +19,9 @@ function Navigation({ mobile = false }: { mobile?: boolean }) {
         {user?.lineAvailable && (
           <NavLink to="/line" className={({ isActive }) => `${MOBILE_BASE} ${isActive ? "text-brand-700 after:absolute after:inset-x-5 after:bottom-0 after:h-0.5 after:bg-brand-600" : "text-[#77717e]"}`}>LINE設定</NavLink>
         )}
+        {user?.isAdmin && (
+          <NavLink to="/admin" className={({ isActive }) => `${MOBILE_BASE} ${isActive ? "text-brand-700 after:absolute after:inset-x-5 after:bottom-0 after:h-0.5 after:bg-brand-600" : "text-[#77717e]"}`}>管理者</NavLink>
+        )}
       </nav>
     );
   }
@@ -38,6 +41,11 @@ function Navigation({ mobile = false }: { mobile?: boolean }) {
       {user?.lineAvailable && (
         <NavLink to="/line" className={({ isActive }) => `${NAV_BASE} ${isActive ? NAV_ACTIVE : NAV_INACTIVE}`}>
           {({ isActive }) => <><span className={`h-1.5 w-1.5 rounded-full ${isActive ? "bg-[#a596ff] shadow-[0_0_10px_#8d7cff]" : "bg-white/20"}`} /><span>LINE設定</span><span className="ml-auto font-mono text-[8px] tracking-wider text-white/25">04</span></>}
+        </NavLink>
+      )}
+      {user?.isAdmin && (
+        <NavLink to="/admin" className={({ isActive }) => `${NAV_BASE} ${isActive ? NAV_ACTIVE : NAV_INACTIVE}`}>
+          {({ isActive }) => <><span className={`h-1.5 w-1.5 rounded-full ${isActive ? "bg-[#a596ff] shadow-[0_0_10px_#8d7cff]" : "bg-white/20"}`} /><span>管理者</span><span className="ml-auto font-mono text-[8px] tracking-wider text-white/25">ADMIN</span></>}
         </NavLink>
       )}
     </nav>
