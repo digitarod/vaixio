@@ -14,6 +14,20 @@ export const customers = pgTable("customers", {
 });
 
 /**
+ * 管理者画面で追加したお店の設定（specs/admin-console.md §2）。DBが唯一の真実の源。
+ * 行が無い顧客は、これまで通り customers/<name>/config.yaml で管理する。
+ */
+export const customerSettings = pgTable("customer_settings", {
+  customerId: uuid("customer_id")
+    .primaryKey()
+    .references(() => customers.id),
+  features: jsonb("features").notNull().default([]),
+  suspendedAt: timestamp("suspended_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/**
  * 顧客側の人間ログイン（MCP/REST用Bearerトークンとは完全に別の信頼領域）。
  */
 export const dashboardUsers = pgTable("dashboard_users", {
@@ -25,6 +39,8 @@ export const dashboardUsers = pgTable("dashboard_users", {
   // Google専用アカウントはパスワードを持たない(specs/dashboard-google-login.md)。
   passwordHash: text("password_hash"),
   googleId: text("google_id").unique(),
+  // 運営者（specs/admin-console.md §1）。サーバー上のコマンドでだけ変更する。
+  isAdmin: boolean("is_admin").notNull().default(false),
   emailVerifiedAt: timestamp("email_verified_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
