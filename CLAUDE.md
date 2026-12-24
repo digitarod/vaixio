@@ -18,6 +18,7 @@ npm run docs:gen            # docs/ 再生成
 npm run new-connector <name> # 新コネクタの雛形生成（★これ以外でconnectors/を作らない）
 npm run new-customer -- "<店名>"     # 新規顧客の雛形生成（顧客IDはランダムに決まる）
 npm run invite:create -- <顧客ID>   # ダッシュボード登録用の招待リンクを発行（7日・1回限り）
+npm run admin:grant -- <メール>      # ダッシュボードの管理者にする（外す時は admin:revoke）
 ```
 
 ## 1. 依存方向（絶対に破らない）
@@ -86,14 +87,15 @@ core/                →  core/ 内部のみ（外を知らない）
 
 ## 10. 顧客スコープ
 
-- `customers/<name>/config.yaml` が顧客専用MCPサーバーの実体（§5）。新規顧客は`npm run new-customer`で作る。顧客IDに店名を入れず、店名は`display_name`に書く（`specs/customer-access.md`）。
+- 新規のお店は管理者画面（`/admin`、`specs/admin-console.md`）で追加する。真実の源は`customer_settings`テーブルで、店名を公開リポジトリに載せない。
+- 設定ファイルで管理する顧客は`customers/<name>/config.yaml`が顧客専用MCPサーバーの実体（§5）。作る時は`npm run new-customer`。顧客IDに店名を入れず、店名は`display_name`に書く（`specs/customer-access.md`）。
 - `allowed_tools` に無いツールは `tools/list` にも現れない。存在ごと隠す。
 - 資格情報は平文で書かない。必ず `vault://<customer>/<key>` 参照にし、実体は環境変数 `VAULT__<CUSTOMER>__<KEY>`（`core/auth-vault`）で注入する。
 
 ## 11. データベース（core/db）
 
 - Postgres（Drizzle ORM）。`core/db/schema.ts`（テーブル定義）・`core/db/client.ts`（`getDb()`/`closeDb()`）・`core/db/repositories/*`（外部から使ってよいのはこれだけ。`schema.ts`/`client.ts`を直接importしない）。
-- `customers/<name>/config.yaml` は今も真実の源。`customers`テーブルはダッシュボード用の射影（`core/registry/customer-config.ts`がロードのたびにupsert）。監査ログも`logs/audit/*.jsonl`が真実の源で、`audit_events`テーブルはベストエフォートの射影（DB未接続・DB障害でMCP/RESTのレスポンスパスを壊してはいけない。必ずtry/catchで握りつぶす）。
+- 設定ファイルの顧客は`customers/<name>/config.yaml` が今も真実の源（管理者画面で追加したお店は`customer_settings`テーブル。§10）。`customers`テーブルはダッシュボード用の射影（`core/registry/customer-config.ts`がロードのたびにupsert）。監査ログも`logs/audit/*.jsonl`が真実の源で、`audit_events`テーブルはベストエフォートの射影（DB未接続・DB障害でMCP/RESTのレスポンスパスを壊してはいけない。必ずtry/catchで握りつぶす）。
 - マイグレーションは`npm run db:generate`で生成し`core/db/migrations/`にコミットする（core配下なので§2のコア凍結対象）。適用は`npm run db:migrate`を明示的に実行する（コンテナ起動時に暗黙実行しない）。
 - DB統合テストは`process.env.DATABASE_URL`が無い環境では`describe.skip`で自動的にスキップされる（`npm test`がDB無しでも壊れないように）。CIは`.github/workflows/ci.yml`のpostgresサービスコンテナに対して実行する。
 
@@ -102,7 +104,8 @@ core/                →  core/ 内部のみ（外を知らない）
 - 顧客セルフサービス用の人間ログイン。MCP/REST用のBearerトークン認証とは完全に別の信頼領域（httpOnly Cookie + `dashboard_sessions`テーブル）。混ぜない。
 - パスワードは`core/security/password.ts`の`hashPassword`/`verifyPassword`（Node標準`crypto.scrypt`）を使う。argon2/bcryptはネイティブビルドが必要で本番の`node:20-slim`イメージでは使えないため採用しない。
 - ログイン方法はメール＋パスワードに加えGoogle（`interfaces/dashboard-api/google-auth.ts`、`specs/dashboard-google-login.md`）。`dashboard_users.password_hash`はGoogle専用アカウントのためnullable。google_id一致→email一致（アカウント統合）→有効な招待があれば新規作成、の順で解決する。
-- v1のユーザー登録は「既に`customers/<name>/config.yaml`がコミット済みの既存顧客」限定で、運用者が発行した招待リンクが必須（`specs/customer-access.md`）。顧客IDを知っているだけでは登録できない。全く新規の顧客が自己プロビジョニングしてMCPまで使えるようにする機能は現状スコープ外（`ISSUES.md`参照）。
+- ユーザー登録は、運営者が管理者画面か`npm run invite:create`で発行した招待リンクが必須（`specs/customer-access.md`）。顧客IDを知っているだけでは登録できない。招待なしの新規顧客が自己プロビジョニングしてMCPまで使えるようにする機能は現状スコープ外（`ISSUES.md`参照）。
+- 管理者（`dashboard_users.is_admin`）の付け外しはサーバー上のコマンドだけ。管理者APIには`requireAuth`と`requireAdmin`の両方を付け、お店になり代わる操作やトークン・キーの閲覧は作らない。
 - `web/`はVite+React SPAで、`core`/`connectors`/`interfaces`を一切importしない完全に別プロジェクト（独自の`package.json`/`tsconfig`/eslint設定を持つ。ルートの`.eslintrc.json`は`web/**`を無視する）。バックエンドとは`/dashboard-api/*`へのfetchのみで通信する。
 - Instagram連携ボタンは既存の`GET /oauth/instagram/start?customer=<slug>`へのリンクにするだけで、OAuthフロー自体を`web/`側やdashboard-api側で再実装しない。連携の開始・完了は全プラットフォーム共通で、ログイン中の顧客本人に限る（`interfaces/oauth/connect-guard.ts`。各プラットフォームのルートより前にマウントする）。
 

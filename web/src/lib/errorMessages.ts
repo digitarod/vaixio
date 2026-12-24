@@ -16,6 +16,12 @@ const KNOWN_ERRORS: Record<string, string> = {
   NOT_ALLOWED: "この契約では利用できません。担当者にお問い合わせください",
   AUTH_EXPIRED: "サービスが未連携か、連携の期限が切れています。「連携サービス」から連携してください",
   UPSTREAM_DOWN: "相手側のサービスに接続できませんでした。時間をおいて、もう一度お試しください",
+  CUSTOMER_SUSPENDED: "現在、このお店の利用は停止されています",
+  INVALID_INPUT: "入力内容を確認してください",
+  NOT_FOUND: "見つかりませんでした。画面を再読み込みしてください",
+  MANAGED_BY_CONFIG: "このお店は設定ファイルで管理しているため、画面からは変更できません",
+  OWN_CUSTOMER: "自分が所属するお店は停止できません",
+  ADMIN_UNAVAILABLE: "処理できませんでした。時間をおいて、もう一度お試しください",
   UNKNOWN_ERROR: "エラーが発生しました。時間をおいて再度お試しください",
 };
 

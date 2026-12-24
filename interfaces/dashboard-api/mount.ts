@@ -83,6 +83,7 @@ export function mountDashboardApi(app: Express): void {
       email: user.email,
       customerSlug: customer?.slug,
       customerName: customer?.displayName ?? customer?.slug,
+      isAdmin: user.isAdmin,
       lineAvailable: availabilityOf(config?.allowed_tools ?? []).available,
     });
   });
@@ -108,7 +109,7 @@ export function mountDashboardApi(app: Express): void {
 
 function handleAuthError(err: unknown, res: Response): void {
   if (err instanceof AuthError) {
-    const status = err.code === "INVITE_INVALID" ? 404 : err.code === "EMAIL_TAKEN" ? 409 : 401;
+    const status = err.code === "INVITE_INVALID" ? 404 : err.code === "EMAIL_TAKEN" ? 409 : err.code === "CUSTOMER_SUSPENDED" ? 403 : 401;
     res.status(status).json({ error: err.code });
     return;
   }

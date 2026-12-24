@@ -15,6 +15,8 @@
     "new-connector": "tsx tools/scaffold/new-connector.ts",
     "new-customer": "tsx tools/scaffold/new-customer.ts",
     "invite:create": "tsx --env-file-if-exists=.env scripts/create-invite.ts",
+    "admin:grant": "tsx --env-file-if-exists=.env scripts/set-admin.ts grant",
+    "admin:revoke": "tsx --env-file-if-exists=.env scripts/set-admin.ts revoke",
     "lint": "eslint .",
     "check:boundaries": "tsx scripts/check-boundaries.ts",
     "check:core-freeze": "tsx scripts/check-core-freeze.ts",

@@ -60,6 +60,7 @@ export function mountGoogleAuth(app: Express): void {
       const { sessionId } = await loginOrRegisterWithGoogle({
         googleId: userInfo.sub,
         email: userInfo.email,
+        emailVerified: userInfo.email_verified === true,
         inviteTokenHash: parsedState.inviteTokenHash,
       });
 
@@ -77,6 +78,14 @@ export function mountGoogleAuth(app: Express): void {
     } catch (err) {
       if (err instanceof AuthError && (err.code === "INVITE_REQUIRED" || err.code === "INVITE_INVALID")) {
         res.status(400).send("このGoogleアカウントに紐づくアカウントがありません。登録には有効な招待リンクが必要です。担当者に招待リンクの発行を依頼してください");
+        return;
+      }
+      if (err instanceof AuthError && err.code === "EMAIL_UNVERIFIED") {
+        res.status(400).send("このGoogleアカウントのメールアドレスは確認が済んでいません。Google側でメールアドレスを確認してから、もう一度お試しください");
+        return;
+      }
+      if (err instanceof AuthError && err.code === "CUSTOMER_SUSPENDED") {
+        res.status(403).send("現在、このアカウントの利用が停止されています。担当者にお問い合わせください");
         return;
       }
       res.status(502).send(`Googleログインに失敗しました: ${err instanceof Error ? err.message : String(err)}`);

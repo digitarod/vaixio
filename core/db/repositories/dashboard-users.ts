@@ -11,6 +11,7 @@ export interface DashboardUserRecord {
   email: string;
   passwordHash: string | null;
   googleId: string | null;
+  isAdmin: boolean;
   emailVerifiedAt: Date | null;
   lastLoginAt: Date | null;
 }
@@ -53,6 +54,16 @@ export async function linkGoogleId(
   db: NodePgDatabase<typeof schema> = getDb(),
 ): Promise<void> {
   await db.update(dashboardUsers).set({ googleId }).where(eq(dashboardUsers.id, id));
+}
+
+/** 管理者の付け外し。該当するアカウントが無ければ false。 */
+export async function setDashboardUserAdmin(
+  email: string,
+  isAdmin: boolean,
+  db: NodePgDatabase<typeof schema> = getDb(),
+): Promise<boolean> {
+  const rows = await db.update(dashboardUsers).set({ isAdmin }).where(eq(dashboardUsers.email, email)).returning({ id: dashboardUsers.id });
+  return rows.length > 0;
 }
 
 export async function touchLastLogin(id: string, db: NodePgDatabase<typeof schema> = getDb()): Promise<void> {

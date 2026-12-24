@@ -27,6 +27,15 @@ export async function createDashboardInvite(
   return { token, expiresAt };
 }
 
+/** 未使用の招待を取り消す。使用済み・不明なら false。 */
+export async function deleteUnusedInvite(id: string, db: Db = getDb()): Promise<boolean> {
+  const rows = await db
+    .delete(dashboardInvites)
+    .where(and(eq(dashboardInvites.id, id), isNull(dashboardInvites.usedAt)))
+    .returning({ id: dashboardInvites.id });
+  return rows.length > 0;
+}
+
 function usable(tokenHash: string, now: Date) {
   return and(
     eq(dashboardInvites.tokenHash, tokenHash),

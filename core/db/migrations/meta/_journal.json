@@ -43,6 +43,13 @@
       "when": 1798035538812,
       "tag": "0005_gray_thor",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798082761358,
+      "tag": "0006_admin_console",
+      "breakpoints": true
     }
   ]
 }

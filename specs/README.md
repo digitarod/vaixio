@@ -33,6 +33,7 @@
 - [scheduled-posts.md](./scheduled-posts.md) — 予約投稿(vaixio.post.schedule): AIエージェントによる未来時刻でのツール実行
 - [database.md](./database.md) — Postgresスキーマとデータの真実の源の方針
 - [customer-access.md](./customer-access.md) — 顧客IDと店名の分離・招待制の登録・SNS連携の本人確認
+- [admin-console.md](./admin-console.md) — 管理者画面（お店の追加・機能の選択・招待・利用停止）
 - [dashboard-api.md](./dashboard-api.md) — 顧客セルフサービスダッシュボードのバックエンドAPI
 - [dashboard-line-settings.md](./dashboard-line-settings.md) — ダッシュボードのLINE設定画面（キー・投稿先・送信スタッフ）
 - [dashboard-google-login.md](./dashboard-google-login.md) — ダッシュボードのGoogleログイン

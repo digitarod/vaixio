@@ -1,4 +1,5 @@
 import { Navigate, Outlet, useLocation } from "react-router-dom";
+import { NotFoundPage } from "../pages/NotFoundPage";
 import { Spinner } from "../components/ui/Spinner";
 import { useAuth } from "./AuthContext";
 
@@ -19,6 +20,12 @@ export function ProtectedRoute() {
   }
 
   return <Outlet />;
+}
+
+/** 管理者だけに見せるルート。表示の出し分けで、実際の権限確認はサーバーが行う。 */
+export function AdminRoute() {
+  const { user } = useAuth();
+  return user?.isAdmin ? <Outlet /> : <NotFoundPage />;
 }
 
 /** ログイン済みなら /login, /register にアクセスさせず / に流す。 */

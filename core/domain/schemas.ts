@@ -93,6 +93,10 @@ export const LineInboundConfig = z
   });
 export type LineInboundConfig = z.infer<typeof LineInboundConfig>;
 
+/** 管理者画面でお店ごとに選ぶ機能（specs/admin-console.md §3）。 */
+export const CustomerFeature = z.enum(["instagram", "google_business_profile", "facebook_page", "tiktok", "line", "schedule"]);
+export type CustomerFeature = z.infer<typeof CustomerFeature>;
+
 /**
  * customers/<name>/config.yaml の形。顧客専用MCPサーバーの実体。
  */

@@ -124,3 +124,89 @@ Test account: https://vaixio.digitarod.com/login / tiktok-review@digitarod.com /
 
 撮影前チェック: 0-4（Rod Digital を非公開に）／ 7 で使う動画は短め（30秒以内）にしておくと処理待ちが短い。
 撮影後: Rod Digital を公開に戻し、テスト投稿は削除してよい。
+
+## 6. 再提出（2026-12-24 差し戻し）
+
+指摘は1点だけ: 「AIブラウザエージェントや自動操作ツールを使わず、**人が手で操作した**、稼働中のアプリの
+最初から最後までの動画を出し直すこと」。文面・規約・権限への指摘は無い。
+
+### 撮り方のルール
+
+- **操作は運営者本人が、普段使っているChromeで行う。** Claudeのブラウザ枠・拡張機能・自動操作は使わない。録画中は終了しておく。
+- 1本を通しで録画する。早送り・静止・拡大・つなぎ合わせをしない。言い間違いや待ち時間はそのままでよい。
+- アドレスバー（`vaixio.digitarod.com`）とマウスカーソルが常に見えるようにする。
+- できれば本人の声で説明する（日本語でよい。英語の説明は提出欄に書く）。合成音声は使わない。
+- 上限は1本50MB・5本まで。選んだ権限はすべて動画に映す（公式の App Review Guidelines）。50MBを超えたら画質を下げて書き出す。
+
+### 撮影前
+
+1. TikTokアプリで投稿先アカウント（Rod Digital）を**非公開**にする。
+2. 30秒以内のテスト動画のURL（`https://digitarod.com/...mp4`）をメモ帳に用意する。
+3. Chromeのウィンドウを1つにし、通知・ブックマークバー・関係ないタブを消す。VAIXIOからログアウトしておく。
+4. Snipping Tool（`Win + Shift + R`）で、Chromeのウィンドウ全体を選んで録画する。マイクもオンにする。
+
+### 操作（目安4〜6分）
+
+1. `https://vaixio.digitarod.com/login` を手で入力して開き、ログインする。
+2. 「連携サービス」→「TikTokを連携する」→ TikTokの許可画面で権限の一覧を数秒見せる → 許可 → 戻った画面で連携完了を見せる。
+3. 「投稿」を開き、投稿先のアイコンと名前をカーソルで指す。
+4. 動画URLを貼り、プレビューを再生する。
+5. 「投稿方法」を直接投稿にする。公開範囲が未選択なことを見せてから選ぶ。コメントだけONにする。
+   「商業目的のコンテンツです」→「あなたのブランド」をONにする。キャプションを手で入力する。
+6. 「内容を確認」→ 内容と同意文言を見せる →「投稿する」→「投稿が完了しました」が出るまで待つ。
+7. もう一度URLを入れ、「投稿方法」を下書きにして「内容を確認」→ 送信 →「受信箱に下書きが届きました」まで待つ。
+8. もう一度URLを入れ、予約日時を入れて「内容を確認」→「予約する」→ 予約一覧で「取り消す」。
+9. スマホのTikTokで、投稿がプロフィールにあること・受信箱に下書きが届いていることを見せる
+   （スマホの画面録画を2本目として出す。パソコンの録画の直後に撮る）。
+
+### 許可画面だけの追加撮影（2本目）
+
+1本目では、以前に許可済みのためTikTokの許可画面が省略された。一度許可を外してから、連携の部分だけを撮る。
+
+1. TikTokアプリ → 設定とプライバシー → セキュリティと許可 → アプリとサービスの許可 → VAIXIO のアクセスを削除。
+2. 録画を始め、ログイン済みの「連携サービス」→「TikTokを連携する」。
+3. 許可画面で権限の一覧を5秒ほど見せる → 許可 → 「連携しました」が出たら停止。
+
+### 提出欄に足す英文（本人が手で撮り終えてから貼る）
+
+```
+Thank you for the feedback. We have replaced the demo video. The new recordings show a person manually operating the live website (https://vaixio.digitarod.com) in a regular Chrome browser. No AI browser agent or browser automation tool was used. The recordings are not cut or sped up; they were only compressed to fit the file size limit.
+
+Video 1 (desktop, full flow):
+0:18 Sign in
+0:44 Connect TikTok with Login Kit (user.info.basic)
+1:16 Post page showing the target account
+2:49 The operator forgot the video URL; the app shows a validation error, and the form is filled in again
+3:12 Enter the video URL and preview it, choose privacy (no default) and commercial disclosure
+3:41 Review the summary and Music Usage Confirmation, then post (video.publish)
+3:59 Status: post completed
+4:39 Send a draft to the TikTok inbox (video.upload), 5:26 draft delivered
+5:55 Schedule a post, then cancel it at 6:55
+Video 2 (desktop, same website): sign in, connect TikTok, and approve the consent screen (0:22) listing the three requested permissions. In video 1 TikTok skipped this screen because access had already been granted.
+Video 3 (phone): the post and the draft notification in the TikTok app.
+```
+
+文字数制限（1000文字）で入らない場合の短縮版:
+
+```
+Thank you for the feedback. The new demo videos show a person manually operating our live website in a regular Chrome browser. No AI browser agent or automation tool was used. The videos are not cut or sped up, only compressed.
+Video 1 (desktop): 0:18 sign in; 0:44 connect TikTok (user.info.basic); 3:12 preview, privacy and disclosure settings; 3:41 review and post (video.publish); 4:39 send a draft (video.upload); 5:55 schedule and cancel.
+Video 2 (desktop): TikTok consent screen with the three requested permissions (skipped in video 1 because access was already granted).
+Video 3 (phone): the post and the draft notification in the TikTok app.
+```
+
+入力欄が1つ（1000文字）しか無い場合は、3-2 の文面をこれに置き換える:
+
+```
+VAIXIO is a web dashboard where small businesses manage their own social posts.
+- user.info.basic: shows the connected account.
+- video.upload: sends the owner's video to their TikTok inbox as a draft.
+- video.publish: the owner previews the video, sets privacy (no default), interactions and commercial disclosure, reviews it, then posts or schedules it.
+New demo videos: a person manually operates our live website in Chrome. No AI agent or automation tool was used. Not cut or sped up, only compressed.
+Video 1: 0:18 sign in; 0:44 connect; 3:12 preview and settings; 3:41 review and post (video.publish); 4:39 draft (video.upload); 5:55 schedule, cancel.
+Video 2: consent screen with the 3 scopes (skipped in video 1, access already granted).
+Video 3 (phone): the post and draft notification in TikTok.
+Test account: https://vaixio.digitarod.com/login / tiktok-review@digitarod.com / Password: <demo password>
+```
+
+撮影後: Rod Digital を公開に戻す。テスト投稿と下書きは消してよい。
