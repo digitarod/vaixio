@@ -105,8 +105,11 @@ test("LINEの連携・投稿先・スタッフ登録・解除を画面だけで�
   const text = await page.getByLabel("登録メッセージ").innerText();
   await deliver([{ type: "message", replyToken: "rt", source: { type: "user", userId: "Ue2e" }, message: { id: "1", type: "text", text } }]);
   await expect.poll(() => replies).toEqual(["登録しました。このトークに写真を送ると投稿できます。"]);
-  await page.getByRole("button", { name: "一覧を更新" }).click();
-  await expect(page.getByRole("list", { name: "登録済みのスタッフ" })).toContainText("模擬スタッフ");
+  // 表示名は返信の後に取得するので、名前が入るまで更新し直す
+  await expect(async () => {
+    await page.getByRole("button", { name: "一覧を更新" }).click();
+    await expect(page.getByRole("list", { name: "登録済みのスタッフ" })).toContainText("模擬スタッフ", { timeout: 1000 });
+  }).toPass({ timeout: 10_000 });
 
   await page.reload();
   await expect(page.getByLabel("Instagram")).toBeChecked();
