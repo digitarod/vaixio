@@ -71,6 +71,7 @@ export interface ToolRequest {
 
 /** 入力の問題を日本語で返す。問題なければ undefined。 */
 export function validateInput(input: TikTokPostInput, now: Date = new Date(), maxDurationSec?: number): string | undefined {
+  if (!input.videoUrl.trim()) return "動画を指定してください（ファイルを選んだ場合は、送り終わるまでお待ちください）";
   if (!/^https:\/\/\S+$/.test(input.videoUrl.trim())) return "動画URLを https:// から始まる形で入力してください";
   if (isTooLong(input, maxDurationSec)) {
     return `動画が長すぎます（${Math.round(input.videoDurationSec ?? 0)}秒）。このアカウントで投稿できるのは${maxDurationSec}秒までです`;
@@ -86,6 +87,16 @@ export function validateInput(input: TikTokPostInput, now: Date = new Date(), ma
     if (at.getTime() <= now.getTime()) return "予約日時は未来の日時にしてください";
   }
   return undefined;
+}
+
+/** 画面で選んだ動画は長い一時URLになるので、確認画面や一覧では元のファイル名を出す。 */
+export function uploadedVideoName(url: string): string | undefined {
+  const name = /\/media\/video\/[A-Za-z0-9_-]{43}\/([^/?#]+)$/.exec(url)?.[1];
+  try {
+    return name && decodeURIComponent(name);
+  } catch {
+    return name;
+  }
 }
 
 export function buildTikTokRequest(input: TikTokPostInput, dryRun: boolean): ToolRequest {

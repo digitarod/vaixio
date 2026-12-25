@@ -5,6 +5,7 @@ import { Alert } from "../ui/Alert";
 import { Badge } from "../ui/Badge";
 import { Button } from "../ui/Button";
 import { Spinner } from "../ui/Spinner";
+import { uploadedVideoName } from "./tiktok-post";
 
 const STATUS_BADGE: Record<ScheduledPost["status"], { label: string; tone: "green" | "red" | "slate" | "amber" }> = {
   pending: { label: "予約中", tone: "amber" },
@@ -15,7 +16,7 @@ const STATUS_BADGE: Record<ScheduledPost["status"], { label: string; tone: "gree
 
 function describe(post: ScheduledPost): string {
   const url = typeof post.args.video_url === "string" ? post.args.video_url : "";
-  const file = url.split("/").pop() ?? url;
+  const file = uploadedVideoName(url) ?? url.split("/").pop() ?? url;
   const mode = post.args.mode === "direct" ? "直接投稿" : "下書き";
   return post.tool_name === "tiktok.post.create" ? `TikTok ${mode}: ${file}` : post.tool_name;
 }

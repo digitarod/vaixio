@@ -17,7 +17,7 @@ export function VideoPreview({ url, maxDurationSec, onDuration }: VideoPreviewPr
   return (
     <div className="flex flex-col gap-2">
       {failed ? (
-        <p className="text-xs text-amber-700">この動画をブラウザで再生できませんでした。URLが正しいか確認してください。</p>
+        <p className="text-xs text-amber-700">この動画をブラウザで再生できませんでした。動画の形式（URLの場合はURLも）を確認してください。</p>
       ) : (
         <video
           key={url}

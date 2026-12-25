@@ -1,6 +1,6 @@
 import { formatDateTimeJa } from "../../lib/format";
 import { Card } from "../ui/Card";
-import { MODE_LABELS, PRIVACY_LABELS, type TikTokPostInput } from "./tiktok-post";
+import { MODE_LABELS, PRIVACY_LABELS, type TikTokPostInput, uploadedVideoName } from "./tiktok-post";
 
 interface PostPreviewProps {
   input: TikTokPostInput;
@@ -12,10 +12,11 @@ interface PostPreviewProps {
 /** dry_run（TikTokには何も送らない）で確認した内容を、実行前に人が読める形で見せる。 */
 export function PostPreview({ input, accountName, preview }: PostPreviewProps) {
   const notes = Array.isArray(preview.notes) ? preview.notes.filter((n): n is string => typeof n === "string") : [];
+  const uploaded = uploadedVideoName(input.videoUrl.trim());
   const rows: [string, string][] = [
     ["投稿先", `TikTok「${accountName}」`],
     ["投稿方法", MODE_LABELS[input.mode]],
-    ["動画URL", input.videoUrl.trim()],
+    uploaded ? ["動画", uploaded] : ["動画URL", input.videoUrl.trim()],
     ...(input.title.trim() ? [["キャプション", input.title.trim()] as [string, string]] : []),
     ...(input.mode === "direct" ? [["公開範囲", PRIVACY_LABELS[input.privacyLevel] ?? input.privacyLevel] as [string, string]] : []),
     ...(input.mode === "direct"
