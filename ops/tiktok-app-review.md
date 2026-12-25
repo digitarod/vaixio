@@ -210,3 +210,79 @@ Test account: https://vaixio.digitarod.com/login / tiktok-review@digitarod.com /
 ```
 
 撮影後: Rod Digital を公開に戻す。テスト投稿と下書きは消してよい。
+
+## 7. 2つ目の審査: 直接投稿の監査（Content Posting API Application）
+
+アプリ審査は 2026-12-25 に承認済み。同日、本番用の鍵に切り替え、下書きの送信まで確認した。
+公開範囲「自分のみ」以外で直接投稿するには、この監査が別に要る。
+申請先: https://developers.tiktok.com/application/content-posting-api （ログインが必要。4ページ）
+
+### 申請前に片付けること
+
+| # | 内容 | 状態 |
+|---|---|---|
+| 1 | **お店が自分の動画ファイルを選んで投稿できるようにする**。今は `digitarod.com` に置いた動画のURLしか使えず、他のお店は自分の動画を出せない。ガイドラインは「自分やチームが管理するアカウントへの投稿補助だけの道具」を認めていない | 2026-12-25 実装（`specs/dashboard-post.md`）。本番への反映はまだ |
+| 2 | 1 の画面で録画を撮り直す（MP4、3本まで、1本50MBまで） | 1 の後 |
+| 3 | 会社名（屋号）を決める | 確認待ち |
+
+画面の必須項目（投稿先の表示、既定値なしの公開範囲、既定OFFの操作許可、商業コンテンツの開示、同意文言、プレビュー、
+状態の表示）は、2026-12-25 にガイドラインとコードを照らし合わせ、満たしていることを確認した。
+
+### 記入内容（英語。1 が終わってから使う）
+
+- **Full Name**: 運営者が入力
+- **Organization name**: 確認待ち
+- **Organization website**: `https://vaixio.digitarod.com`
+- **Describe your organization's work as it relates to TikTok**:
+
+```
+We develop and operate VAIXIO, a web dashboard that helps small businesses in Japan manage their own social media posts. Each business signs in to its own dashboard, connects its own TikTok account with Login Kit, and prepares, previews and publishes its own original videos to that account.
+```
+
+- **TikTok representative email address**: 空欄（任意）
+- **App ID**: `7714594697578301447`
+- **Explain the goal of your application and how Content Posting API integration can be beneficial**:
+
+```
+VAIXIO lets small business owners who have little time for social media manage their posts in one place. With the Content Posting API, an owner can select their own video in VAIXIO, preview it, and publish it to their own TikTok account without moving files between devices.
+
+Before every direct post, the owner sees which TikTok account will receive it, chooses the privacy level (no default value), chooses whether to allow Comment, Duet and Stitch (all off by default), and can disclose commercial content. They review a summary with the Music Usage Confirmation and then press Post. They can also schedule a post they have confirmed, and cancel it before it runs. After posting, we show the processing status. We do not add watermarks or logos to the video.
+```
+
+- **Daily usage**: `Less than 100`
+- **Explain how you determined the daily usage estimate**:
+
+```
+VAIXIO is newly launched and businesses join by invitation. We currently have only a few businesses, and we expect fewer than 100 publishing users per day during the first year. We will contact TikTok before we need a higher cap.
+```
+
+- **Screen recording**: 許可画面 → 投稿画面までの操作 → 投稿後の状態表示、の3つを必ず映す
+- **Please list the API response data fields that your API client will save in its database**:
+
+```
+From the OAuth token response: open_id, access_token, refresh_token, and the expiry time calculated from expires_in (tokens are encrypted at rest with AES-256-GCM).
+From user info: display_name.
+We do not save Content Posting API responses. publish_id is only shown on the screen while the owner checks the status, and we fetch creator_info each time the Post page is opened.
+```
+
+- **Declaration**: 利用規約とガイドラインへの同意。**運営者本人が読んでチェックし、送信する**
+
+### 録画（本人が普段の Chrome で手で操作する。自動操作は使わない）
+
+撮影前: TikTokアプリで Rod Digital を**非公開**にし、VAIXIO へのアクセス許可を一度外す（許可画面を出すため）。
+30秒以内の自作の動画を1本、パソコンに用意する。通しで撮り、早送りやつなぎ合わせはしない。
+
+1. `https://vaixio.digitarod.com/login` からログインする。
+2. 「連携サービス」→「TikTokを連携する」→ 許可画面を5秒ほど見せる → 許可 → 「連携しました」。
+3. 「投稿」→「TikTok動画」。投稿先のアイコンと名前を指す。
+4. 動画ファイルを選ぶ → プレビューを再生する → 「動画の準備ができました」を見せる。
+5. 投稿方法を「直接投稿する」にする。公開範囲が未選択なことを見せて「自分のみ」を選ぶ。操作の許可が全部OFFなことを見せ、
+   コメントだけONにする。「商業目的のコンテンツです」→「あなたのブランド」をONにする。キャプションを入れる。
+6. 「内容を確認」→ 内容と同意文言を見せる →「投稿する」→「投稿が完了しました」まで待つ。
+7. TikTok で投稿が載っていることを見せる（スマホの録画を2本目にしてもよい）。
+
+撮影後: Rod Digital を公開に戻す。
+
+### 承認された後
+
+VPSの `.env` で `TIKTOK_CLIENT_AUDITED=true` にして `docker compose up -d --no-deps vaixio`。承認前には変えない。
