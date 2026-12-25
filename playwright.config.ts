@@ -35,6 +35,9 @@ export default defineConfig({
       VAIXIO_PUBLIC_BASE_URL: `http://127.0.0.1:${PORT}`,
       // LINE設定の画面テスト（e2e/line-settings.spec.ts）が立てる模擬LINEサーバーにつなぐ。
       LINE_API_BASE_URL: "http://127.0.0.1:3599",
+      // 動画ファイルの選択（specs/dashboard-post.md）。TikTokには接続しないので実在しないドメインでよい。
+      VAIXIO_VIDEO_BASE_URL: "https://video.example.com",
+      TIKTOK_MEDIA_URL_PREFIXES: "https://video.example.com/",
       VAULT_ENCRYPTION_KEY: Buffer.alloc(32, 5).toString("base64"),
     },
   },

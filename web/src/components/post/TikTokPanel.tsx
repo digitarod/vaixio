@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { callTool, type CreatorInfo, describeToolError } from "../../api/tools";
+import { fetchVideoOptions } from "../../api/videos";
 import { Alert } from "../ui/Alert";
 import { Spinner } from "../ui/Spinner";
 import { ScheduledPostsList } from "./ScheduledPostsList";
 import { TikTokPostForm } from "./TikTokPostForm";
 
-type State = { kind: "loading" } | { kind: "error"; message: string } | { kind: "ready"; creator: CreatorInfo };
+type State = { kind: "loading" } | { kind: "error"; message: string } | { kind: "ready"; creator: CreatorInfo; maxUploadBytes?: number };
 
 /** TikTokへの投稿・予約投稿。仕様: specs/dashboard-post.md */
 export function TikTokPanel({ canSchedule }: { canSchedule: boolean }) {
@@ -15,9 +16,11 @@ export function TikTokPanel({ canSchedule }: { canSchedule: boolean }) {
 
   useEffect(() => {
     let cancelled = false;
-    callTool<CreatorInfo>("tiktok.creator.info")
-      .then((creator) => {
-        if (!cancelled) setState({ kind: "ready", creator });
+    // 動画ファイルを選べるか確認できない時は、従来のURL入力だけを出す。
+    const upload = fetchVideoOptions().then((o) => (o.enabled ? o.maxBytes : undefined), () => undefined);
+    Promise.all([callTool<CreatorInfo>("tiktok.creator.info"), upload])
+      .then(([creator, maxUploadBytes]) => {
+        if (!cancelled) setState({ kind: "ready", creator, maxUploadBytes });
       })
       .catch((err: unknown) => {
         if (!cancelled) setState({ kind: "error", message: describeToolError(err) });
@@ -57,6 +60,7 @@ export function TikTokPanel({ canSchedule }: { canSchedule: boolean }) {
         accountName={creator.creatorNickname ?? creator.creatorUsername ?? "連携済みアカウント"}
         creator={creator}
         allowSchedule={canSchedule}
+        maxUploadBytes={state.maxUploadBytes}
         onScheduled={() => setReloadKey((k) => k + 1)}
       />
       {canSchedule && (

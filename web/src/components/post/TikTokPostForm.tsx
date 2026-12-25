@@ -24,6 +24,7 @@ interface TikTokPostFormProps {
   accountName: string;
   creator: CreatorInfo;
   allowSchedule: boolean;
+  maxUploadBytes?: number;
   /** 予約を登録したとき（予約一覧を再読み込みさせる） */
   onScheduled: () => void;
 }
@@ -34,12 +35,14 @@ type Done = { kind: "published"; publishId: string } | { kind: "scheduled"; at: 
  * 2段階で実行する: 「内容を確認」= dry_run（TikTokには送らない）→「投稿する/予約する」= 本番。
  * 入力を変えたら確認をやり直させる（確認した内容と違うものが送られないように）。
  */
-export function TikTokPostForm({ accountName, creator, allowSchedule, onScheduled }: TikTokPostFormProps) {
+export function TikTokPostForm({ accountName, creator, allowSchedule, maxUploadBytes, onScheduled }: TikTokPostFormProps) {
   const [input, setInput] = useState<TikTokPostInput>(EMPTY_INPUT);
   const [preview, setPreview] = useState<Record<string, unknown> | null>(null);
   const [done, setDone] = useState<Done | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  /** 投稿し終えたら動画の選択欄も最初の状態に戻す */
+  const [round, setRound] = useState(0);
 
   function change(next: TikTokPostInput) {
     setInput(next);
@@ -70,6 +73,7 @@ export function TikTokPostForm({ accountName, creator, allowSchedule, onSchedule
           setDone({ kind: "published", publishId: String(data.publish_id) });
         }
         setInput(EMPTY_INPUT);
+        setRound((n) => n + 1);
       }
     } catch (err) {
       setError(describeToolError(err));
@@ -94,7 +98,7 @@ export function TikTokPostForm({ accountName, creator, allowSchedule, onSchedule
   return (
     <Card>
       <form onSubmit={submit} noValidate className="flex flex-col gap-5">
-        <PostFields input={input} creator={creator} allowSchedule={allowSchedule} onChange={change} />
+        <PostFields key={round} input={input} creator={creator} allowSchedule={allowSchedule} maxUploadBytes={maxUploadBytes} onChange={change} />
         {preview && <PostPreview input={input} accountName={accountName} preview={preview} />}
         {error && <Alert variant="error">{error}</Alert>}
         {done?.kind === "published" && <PublishStatus publishId={done.publishId} />}

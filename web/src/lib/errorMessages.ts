@@ -24,6 +24,10 @@ const KNOWN_ERRORS: Record<string, string> = {
   ADMIN_UNAVAILABLE: "処理できませんでした。時間をおいて、もう一度お試しください",
   RATE_LIMITED: "投稿先の回数制限に達しました。時間をおいて、もう一度お試しください",
   PHOTO_TOO_LARGE: "写真が大きすぎます。10MBまでの写真を選んでください",
+  VIDEO_TOO_LARGE: "動画が大きすぎます。200MBまでの動画を選んでください",
+  VIDEO_UNSUPPORTED: "この形式の動画は使えません。MP4かMOVの動画を選んでください",
+  VIDEO_STORAGE_FULL: "預かれる動画の合計（3GB）を超えました。予約中の動画が投稿されてから、もう一度お試しください",
+  VIDEO_OFFSET_MISMATCH: "動画の送信が途中で乱れました。もう一度動画を選んでください",
   UNKNOWN_ERROR: "エラーが発生しました。時間をおいて再度お試しください",
 };
 

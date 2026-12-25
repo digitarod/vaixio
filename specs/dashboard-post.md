@@ -39,7 +39,7 @@
 
 - 連携済みTikTokアカウント名（`tiktok.creator.info`）を表示する。未連携なら連携ページへの案内を出す。
   顧客の `allowed_tools` に `tiktok.post.create` が無ければ「この契約では投稿機能が有効になっていません」と表示する。
-- 入力: 動画URL（必須）/ 投稿方法（下書きとしてTikTokアプリへ送る=inbox・直接投稿=direct）/
+- 入力: 動画（必須。ファイルを選ぶか、URLを指定する。「動画ファイルの選択」を参照）/ 投稿方法（下書きとしてTikTokアプリへ送る=inbox・直接投稿=direct）/
   キャプション / 公開範囲（directのみ。`creator.info` の選択肢から選ぶ、既定値なし）/
   予約日時（任意。空なら今すぐ）。
 - 2段階で実行する:
@@ -49,7 +49,7 @@
      入力を変更したらプレビューは破棄し、もう一度確認が必要。
 - TikTokのContent Sharing Guidelines（Direct Postのアプリ審査要件）に合わせる:
   - 投稿先アカウントのアイコン・ニックネーム・ユーザー名を表示する（`tiktok.creator.info`）。
-  - 動画URLを入力したら `<video>` で動画そのものをプレビューする。`maxVideoPostDurationSec` を超える長さなら警告する。
+  - 動画を選ぶかURLを入力したら `<video>` で動画そのものをプレビューする。`maxVideoPostDurationSec` を超える長さなら警告する。
   - 直接投稿では、公開範囲は既定値なしでユーザーが選ぶ。
   - 直接投稿では「コメント／デュエット／スティッチを許可」をチェックボックスで選ぶ。**既定はすべてOFF**。
     `creator.info` で無効なものは選べなくする。OFFは `disable_*: true` として送る。
@@ -72,11 +72,36 @@
 - 画面下部に予約一覧（`vaixio.post.schedule.list`）を表示し、`pending` の予約は取り消せる
   （`vaixio.post.schedule.cancel`）。
 
+### 動画ファイルの選択（2026-12-25 追加）
+
+お店が自分のパソコンやスマホの動画を選んで投稿できるようにする。TikTokは確認済みドメインのURLからしか動画を
+取りに来ないため、VAIXIOが一時的に公開し、そのURLをこれまでと同じツールに渡す。
+
+- 契約に TikTok があり、サーバーに `VAIXIO_VIDEO_BASE_URL` が設定され、それが `TIKTOK_MEDIA_URL_PREFIXES` に
+  含まれる時だけ使える。使えない時は従来のURL入力だけを出す。使える時も「URLで指定する」に切り替えられる。
+- 選べるのは MP4 と MOV、200MBまで。中身の先頭を見て形式を確かめる。動画の変換・加工はしない。
+- 5MBずつに分けて送り、進み具合を出す。途中で通信が切れたら、その部分だけ自動でやり直す。
+- 選んだ直後から、手元のファイルでプレビューする。送り終わるまで「内容を確認」は押せない。
+- 1つのお店が同時に置ける動画は合計3GBまで。
+
+| メソッド・パス（Cookie認証） | 概要 |
+|---|---|
+| `GET /dashboard-api/videos/options` | `{enabled, maxBytes}` |
+| `POST /dashboard-api/videos` | `{name, size}` → 201 `{id}`。受け取りの開始 |
+| `PUT /dashboard-api/videos/:id?offset=<バイト位置>` | body は動画の一部（`application/octet-stream`、8MBまで）→ `{received, url?}`。全部届いたら `url` を返す |
+
+- 受け取り済みの部分をもう一度送っても成功にする（二重には書かない）。位置が飛んでいたら 409 `VIDEO_OFFSET_MISMATCH`。
+- 他のお店の動画・不明な番号は 404 `NOT_FOUND`。大きすぎる 413 `VIDEO_TOO_LARGE`、合計の上限 409 `VIDEO_STORAGE_FULL`、
+  形式違い 400 `VIDEO_UNSUPPORTED`、契約に無い・未設定 403 `NOT_ALLOWED`。
+- 公開URLは `<VAIXIO_VIDEO_BASE_URL>/media/video/<推測できない番号>/<ファイル名>`。認証は無く、送り終わった動画だけを返す。
+- 保存期間: 受け取り開始からおよそ24時間。予約に使われている間は消さず、予約の実行・取り消しからおよそ24時間で消す
+  （1時間おきの後片付け。予約を確認できない時は消さない）。
+
 ## 既知の制約・スコープ外
 
 - このspecは TikTok の動画投稿。写真を Instagram・Google へ投稿する画面は `specs/dashboard-photo-post.md`。
-- 動画ファイルのアップロードは無い。TikTokが取りに行ける公開URL（`TIKTOK_MEDIA_URL_PREFIXES` 配下、
-  TikTokで所有確認済みのドメイン）を入力する。
+- URLで指定する場合は、TikTokが取りに行ける公開URL（`TIKTOK_MEDIA_URL_PREFIXES` 配下、
+  TikTokで所有確認済みのドメイン）に限る。
 - 繰り返し予約（毎日2回など）は無い（`specs/scheduled-posts.md` と同じ制約）。
 - TikTokアプリが監査前の間、direct は投稿先アカウントが非公開アカウントでないと
   TikTokに拒否される（`unaudited_client_can_only_post_to_private_accounts`）。
@@ -84,6 +109,7 @@
 ## 関連ファイル
 
 - `interfaces/dashboard-api/tool-routes.ts` / `tool-routes.test.ts`
+- `interfaces/dashboard-api/video-routes.ts`、`interfaces/media/video-store.ts` / `mount.ts`、`interfaces/scheduler/media-cleanup-job.ts`
 - `interfaces/dashboard-api/session.ts`（Cookieセッションの共通部品）
 - `web/src/pages/PostPage.tsx`、`web/src/components/post/*`、`web/src/api/tools.ts`
 - `e2e/dashboard.spec.ts`

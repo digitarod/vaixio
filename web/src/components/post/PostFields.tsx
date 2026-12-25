@@ -2,7 +2,7 @@ import { useId } from "react";
 import type { CreatorInfo } from "../../api/tools";
 import { Field } from "../ui/Field";
 import { DirectPostOptions } from "./DirectPostOptions";
-import { VideoPreview } from "./VideoPreview";
+import { VideoSource } from "./VideoSource";
 import { BRANDED_NOT_PRIVATE_HINT, MODE_LABELS, type PostMode, PRIVACY_LABELS, type TikTokPostInput } from "./tiktok-post";
 
 const CONTROL =
@@ -14,33 +14,24 @@ interface PostFieldsProps {
   creator: CreatorInfo;
   /** 予約投稿ツールが許可されているときだけ予約日時欄を出す */
   allowSchedule: boolean;
+  /** 動画ファイルを選べるときの上限（specs/dashboard-post.md）。無ければURL入力だけ */
+  maxUploadBytes?: number;
   onChange: (next: TikTokPostInput) => void;
 }
 
 /** 投稿画面の入力欄。状態は持たず、親(TikTokPostForm)に変更を返すだけ。 */
-export function PostFields({ input, creator, allowSchedule, onChange }: PostFieldsProps) {
+export function PostFields({ input, creator, allowSchedule, maxUploadBytes, onChange }: PostFieldsProps) {
   const ids = { mode: useId(), title: useId(), privacy: useId() };
   const set = (patch: Partial<TikTokPostInput>) => onChange({ ...input, ...patch });
 
   return (
     <div className="flex flex-col gap-5">
-      <Field
-        label="動画URL"
-        type="url"
-        name="videoUrl"
-        required
-        placeholder="https://digitarod.com/wp-content/uploads/....mp4"
-        helperText="TikTokが取りに行ける公開URL（登録済みのドメイン配下）を指定します"
-        value={input.videoUrl}
-        onChange={(e) => set({ videoUrl: e.target.value, videoDurationSec: undefined })}
+      <VideoSource
+        videoUrl={input.videoUrl}
+        maxDurationSec={creator.maxVideoPostDurationSec}
+        maxUploadBytes={maxUploadBytes}
+        onChange={set}
       />
-      {/^https:\/\/\S+\.\S+$/.test(input.videoUrl.trim()) && (
-        <VideoPreview
-          url={input.videoUrl.trim()}
-          maxDurationSec={creator.maxVideoPostDurationSec}
-          onDuration={(sec) => set({ videoDurationSec: sec })}
-        />
-      )}
 
       <div className="flex flex-col gap-2">
         <label htmlFor={ids.mode} className={LABEL}>投稿方法</label>
