@@ -2,6 +2,7 @@ import { findDuePosts, markScheduledPostFailed, markScheduledPostPublished } fro
 import type { Router } from "../../core/router/index.js";
 import { generateTraceId } from "../../core/telemetry/trace.js";
 import { log } from "../../core/telemetry/logger.js";
+import { confirmTikTokDelivery } from "./tiktok-delivery-check.js";
 
 const CHECK_INTERVAL_MS = 30 * 1000;
 
@@ -48,6 +49,8 @@ async function publishDuePosts(router: Router): Promise<void> {
       if (result.ok) {
         await markScheduledPostPublished(post.id);
         await log({ trace_id: traceId, customer: post.customerSlug, tool: post.toolName, phase: "scheduled_post_published", error_code: null });
+        // 確認には最大10分かかるので、ほかの予約を待たせないよう終わりを待たない
+        void confirmTikTokDelivery(router, post, result.data, traceId).catch(() => undefined);
       } else {
         await markScheduledPostFailed(post.id, result.error.message);
         await log({

@@ -64,6 +64,8 @@ VAIXIOは元々「AIエージェントから呼ばれた瞬間にツールを実
   「実行してよい」という意思決定は済んでいる前提のため）。
 - 成功なら`status: published`、失敗なら`status: failed`+`error_message`を記録する。
   ジョブ自体は例外を飲み込み、次のポーリングを継続する。
+- `tiktok.post.create` は、成功した後もTikTokが動画を取り込めたかを最大10分確かめ、失敗なら `failed` に直す
+  （`tiktok-delivery-check.ts`。`specs/sheet-draft-scheduling.md`）。
 - `DATABASE_URL`未設定/DB接続不可の場合は、予約投稿機能を使っていない環境とみなし
   静かにスキップする（プロセスを落とさない、既存のInstagramトークン更新ジョブと同じ方針）。
 

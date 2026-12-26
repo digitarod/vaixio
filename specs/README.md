@@ -31,6 +31,7 @@
 - [dashboard-post.md](./dashboard-post.md) — ダッシュボードの投稿画面（TikTokへの投稿・予約投稿、Router経由のツール実行API）
 - [legal-pages.md](./legal-pages.md) — 利用規約・プライバシーポリシーの公開ページ（/terms, /privacy、日英）
 - [scheduled-posts.md](./scheduled-posts.md) — 予約投稿(vaixio.post.schedule): AIエージェントによる未来時刻でのツール実行
+- [sheet-draft-scheduling.md](./sheet-draft-scheduling.md) — 表計算（GAS）からREST APIでTikTokの下書きを毎日予約する
 - [database.md](./database.md) — Postgresスキーマとデータの真実の源の方針
 - [customer-access.md](./customer-access.md) — 顧客IDと店名の分離・招待制の登録・SNS連携の本人確認
 - [admin-console.md](./admin-console.md) — 管理者画面（お店の追加・機能の選択・招待・利用停止）
