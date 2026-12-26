@@ -217,13 +217,15 @@ Test account: https://vaixio.digitarod.com/login / tiktok-review@digitarod.com /
 公開範囲「自分のみ」以外で直接投稿するには、この監査が別に要る。
 申請先: https://developers.tiktok.com/application/content-posting-api （ログインが必要。4ページ）
 
+**2026-12-26 に申請済み。** 回答の目安は2〜4週間（2027-01-09〜01-23ごろ）。状態は Manage apps で確認する。
+
 ### 申請前に片付けること
 
 | # | 内容 | 状態 |
 |---|---|---|
-| 1 | **お店が自分の動画ファイルを選んで投稿できるようにする**。今は `digitarod.com` に置いた動画のURLしか使えず、他のお店は自分の動画を出せない。ガイドラインは「自分やチームが管理するアカウントへの投稿補助だけの道具」を認めていない | 2026-12-25 実装（`specs/dashboard-post.md`）。本番への反映はまだ |
-| 2 | 1 の画面で録画を撮り直す（MP4、3本まで、1本50MBまで） | 1 の後 |
-| 3 | 会社名（屋号）を決める | 確認待ち |
+| 1 | **お店が自分の動画ファイルを選んで投稿できるようにする**。今は `digitarod.com` に置いた動画のURLしか使えず、他のお店は自分の動画を出せない。ガイドラインは「自分やチームが管理するアカウントへの投稿補助だけの道具」を認めていない | 2026-12-25 実装（`specs/dashboard-post.md`）。本番に反映済み（PR #9） |
+| 2 | 1 の画面で録画を撮り直す（MP4、3本まで、1本50MBまで） | 2026-12-26 撮影済み（許可画面・直接投稿・完了表示・TikTokへの掲載を確認。4.8MBに圧縮。アドレスバーは映っていない） |
+| 3 | 会社名（屋号）を決める | Digitarod（2026-12-25 決定） |
 
 画面の必須項目（投稿先の表示、既定値なしの公開範囲、既定OFFの操作許可、商業コンテンツの開示、同意文言、プレビュー、
 状態の表示）は、2026-12-25 にガイドラインとコードを照らし合わせ、満たしていることを確認した。
@@ -231,7 +233,7 @@ Test account: https://vaixio.digitarod.com/login / tiktok-review@digitarod.com /
 ### 記入内容（英語。1 が終わってから使う）
 
 - **Full Name**: 運営者が入力
-- **Organization name**: 確認待ち
+- **Organization name**: `Digitarod`
 - **Organization website**: `https://vaixio.digitarod.com`
 - **Describe your organization's work as it relates to TikTok**:
 
@@ -253,7 +255,7 @@ Before every direct post, the owner sees which TikTok account will receive it, c
 - **Explain how you determined the daily usage estimate**:
 
 ```
-VAIXIO is newly launched and businesses join by invitation. We currently have only a few businesses, and we expect fewer than 100 publishing users per day during the first year. We will contact TikTok before we need a higher cap.
+VAIXIO is newly launched and businesses join by invitation. We are starting with only a few businesses, and we expect fewer than 100 publishing users per day during the first year. We will contact TikTok before we need a higher cap.
 ```
 
 - **Screen recording**: 許可画面 → 投稿画面までの操作 → 投稿後の状態表示、の3つを必ず映す
@@ -262,7 +264,7 @@ VAIXIO is newly launched and businesses join by invitation. We currently have on
 ```
 From the OAuth token response: open_id, access_token, refresh_token, and the expiry time calculated from expires_in (tokens are encrypted at rest with AES-256-GCM).
 From user info: display_name.
-We do not save Content Posting API responses. publish_id is only shown on the screen while the owner checks the status, and we fetch creator_info each time the Post page is opened.
+From the Content Posting API: only the error message when a scheduled post fails, so that we can show the owner the reason. We do not save publish_id or creator_info. publish_id is only shown on the screen while the owner checks the status, and we fetch creator_info each time the Post page is opened.
 ```
 
 - **Declaration**: 利用規約とガイドラインへの同意。**運営者本人が読んでチェックし、送信する**
