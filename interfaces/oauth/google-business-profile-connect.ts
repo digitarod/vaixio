@@ -14,6 +14,7 @@ import { invalidStateResult, redirectToConnections, returnHostOf, signState, ver
  *
  * 必須環境変数: GOOGLE_BUSINESS_PROFILE_CLIENT_ID / GOOGLE_BUSINESS_PROFILE_CLIENT_SECRET /
  * VAIXIO_PUBLIC_BASE_URL / OAUTH_STATE_SECRET
+ * 任意: GOOGLE_BUSINESS_PROFILE_REDIRECT_BASE_URL（Googleの許可画面に出るドメインを変えたい時の戻り先）
  */
 export function mountGoogleBusinessProfileOAuth(app: Express): void {
   app.get("/oauth/google-business-profile/start", async (req, res) => {
@@ -84,8 +85,10 @@ export function mountGoogleBusinessProfileOAuth(app: Express): void {
   });
 }
 
+/** Googleは許可画面に戻り先のドメインを出すため、他のSNSの戻り先を変えずにここだけ変えられるようにする。 */
 function callbackUrl(): string {
-  return new URL("/oauth/google-business-profile/callback", requireEnv("VAIXIO_PUBLIC_BASE_URL")).toString();
+  const base = process.env.GOOGLE_BUSINESS_PROFILE_REDIRECT_BASE_URL || requireEnv("VAIXIO_PUBLIC_BASE_URL");
+  return new URL("/oauth/google-business-profile/callback", base).toString();
 }
 
 function requireEnv(name: string): string {
