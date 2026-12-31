@@ -23,6 +23,9 @@ Instagram / Facebookページ / Googleビジネスプロフィール / TikTok �
     さらに `VAIXIO_ALLOWED_HOSTS` が設定されていればそれに含まれるホストにしか戻さない（オープンリダイレクト対策）。
   - `state` が不正/期限切れで戻り先が分からない場合は `VAIXIO_PUBLIC_BASE_URL` の `/connections` に戻し、
     「もう一度やり直してください」と表示する。
+- Googleビジネスプロフィールだけは、コールバックのドメインを`GOOGLE_BUSINESS_PROFILE_REDIRECT_BASE_URL`で変えられる
+  （任意。未設定なら`VAIXIO_PUBLIC_BASE_URL`）。Googleは許可画面に戻り先のドメインを表示するため。
+  許可の開始とトークンの取得で同じURLを使い、連携後に開始元のホストへ戻る動作は変わらない。
 - ダッシュボードの連携ページは、クエリがあれば成功（info）/失敗（error）のメッセージを表示し、
   再読み込みで同じメッセージが出ないようにクエリを消す（`web/src/components/connections/ConnectResultBanner.tsx`）。
 - 例外: TikTokの環境変数が未設定のときの「準備中」画面（503）は、これまでどおりその場で表示する。
