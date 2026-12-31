@@ -6,26 +6,11 @@ import { loadLineConnection, resolveLineAccessToken, sealLineSecret } from "../.
 import { log } from "../../core/telemetry/logger.js";
 import * as line from "../line/line-api.js";
 import { parseAllowedHosts } from "../mcp/parse-allowed-hosts.js";
+import { checkKeepable, keepDestination, listDestinations } from "./line-destinations.js";
+import { LineSettingsError } from "./line-errors.js";
 import { generateSenderCode, hashSenderCode, SENDER_CODE_TTL_MS } from "../line/sender-code.js";
 
-/** ダッシュボードのLINE設定の処理本体（specs/dashboard-line-settings.md）。キーの値は返さず、ログにも出さない。 */
-export type LineSettingsErrorCode =
-  | "LINE_TOKEN_INVALID"
-  | "LINE_SECRET_MISMATCH"
-  | "LINE_WEBHOOK_UNREACHABLE"
-  | "LINE_WEBHOOK_IN_USE"
-  | "LINE_NOT_CONNECTED"
-  | "LINE_UNAVAILABLE"
-  | "INVALID_INPUT"
-  | "NOT_ALLOWED";
-
-export class LineSettingsError extends Error {
-  constructor(readonly code: LineSettingsErrorCode, message?: string) {
-    super(message ?? code);
-    this.name = "LineSettingsError";
-  }
-}
-
+/** ダッシュボードのLINE設定の処理本体（specs/dashboard-line-settings.md）。キーの値はここからは返さず、ログにも出さない（確認は line-keys.ts）。 */
 const REQUIRED_TOOLS = ["line.content.save", "line.message.reply", "line.message.send"];
 export const TARGET_TOOLS: Record<LineCrosspostTarget, string[]> = {
   instagram: ["instagram.post.create"],
@@ -77,6 +62,7 @@ export async function getLineOverview(customer: CustomerRecord, availability: Av
     confirm: settings?.confirm ?? inbound?.confirm !== "none",
     // userIdは画面に出さない（§4）
     senders: senders.map((s) => ({ id: s.id, name: s.displayName, createdAt: s.createdAt })),
+    destinations: await listDestinations(customer.id),
   };
 }
 
@@ -94,6 +80,8 @@ export interface ConnectInput {
   channelSecret: string;
   accessToken: string;
   replaceWebhook: boolean;
+  /** 元のWebhook URLを転送先に加える（specs/line-webhook-forwarding.md §5） */
+  keepExisting: boolean;
 }
 
 /** §3: トークン確認 → 既存Webhookの確認 → 保存 → LINEからの接続テスト → Webhook URLの設定。 */
@@ -114,6 +102,7 @@ export async function connectLine(customer: CustomerRecord, input: ConnectInput)
     throw new LineSettingsError("LINE_WEBHOOK_IN_USE", current.endpoint);
   }
   const url = current && alreadyOwn ? current.endpoint : ownUrl;
+  const keepUrl = current && !alreadyOwn && input.keepExisting ? await checkKeepable(customer.id, current.endpoint) : undefined;
 
   const previous = await repo.findLineSettings(customer.slug);
   const legacy = previous ? undefined : (await loadCustomerConfig(customer.slug))?.line_inbound;
@@ -127,17 +116,20 @@ export async function connectLine(customer: CustomerRecord, input: ConnectInput)
     legacy ? legacyOptions(legacy) : undefined,
   );
 
+  let undoKeep: (() => Promise<void>) | undefined;
   try {
     const result = await line.testWebhook(token, url);
     if (!result.success) {
       if (result.statusCode === 401) throw new LineSettingsError("LINE_SECRET_MISMATCH");
       throw new LineSettingsError("LINE_WEBHOOK_UNREACHABLE", result.reason);
     }
+    if (keepUrl) undoKeep = await keepDestination(customer.id, keepUrl);
     if (!alreadyOwn) await line.setWebhookEndpoint(token, url);
     for (const userId of legacy?.allowed_senders ?? []) {
       await repo.upsertLineSender(customer.id, userId, (await line.getDisplayName(token, userId)) ?? null);
     }
   } catch (err) {
+    await undoKeep?.();
     if (previous) await repo.saveLineKeys(customer.id, pickKeys(previous));
     else await repo.deleteLineSettings(customer.id);
     throw toSettingsError(err);

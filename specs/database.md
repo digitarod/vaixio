@@ -44,6 +44,8 @@ try/catchで囲み、失敗は握りつぶす。
   `google_location(jsonb)`, `confirm`, `sender_code_hash`, `sender_code_expires_at`, timestamps。
 - **line_senders**: `id`, `customer_id(fk)`, `user_id`, `display_name`, `created_at`。`(customer_id, user_id)`はunique。
   どちらも画面のLINE設定（`specs/dashboard-line-settings.md`）。Postgresが真実の源。
+- **line_destinations**: `id`, `customer_id(fk)`, `name`, `url`, `kinds(jsonb)`, `include_staff`, `enabled`, `last_ok`,
+  `last_detail`, `last_at`, `created_at`。`(customer_id, url)`はunique。LINEの通知の転送先（`specs/line-webhook-forwarding.md`）。
 - **line_post_drafts**: `id`, `customer_id(fk)`, `sender_id`（LINE userId）, `status`, `caption`,
   `media(jsonb)`, `results(jsonb)`, `expires_at`（作成から24時間）, timestamps。
   LINEで受け取った写真の投稿下書き（`specs/line-image-crosspost.md` §8）。

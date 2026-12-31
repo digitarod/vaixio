@@ -22,7 +22,8 @@ userId調べ・再起動）を無くし、お客様がダッシュボードの�
 
 - 画面で保存した設定は**Postgresが真実の源**（`line_settings` / `line_senders`）。
 - チャネルシークレットとアクセストークンは`VAULT_ENCRYPTION_KEY`でAES-256-GCM暗号化して保存する。顧客IDを
-  認証付きデータに含め、別の顧客の行へ移しても復号できないようにする。APIは値を**一切返さない**（ログにも出さない）。
+  認証付きデータに含め、別の顧客の行へ移しても復号できないようにする。キーの全体を返すのは§7の
+  パスワード確認を通した時だけ（ログには出さない）。
 - `line_settings`に行がある顧客は、常に画面の設定だけを使う（連携解除後も`config.yaml`には戻らない）。
   行が無い顧客は、従来の`config.yaml`の`line_inbound`＋環境変数（`vault://`）で動く。
 - 従来方式の顧客が初めて画面でキーを保存した時は、投稿先・確認の有無・送信者を画面の設定へ引き継ぐ。
@@ -34,7 +35,7 @@ userId調べ・再起動）を無くし、お客様がダッシュボードの�
 
 1. トークンでボット情報を取得する。取得できなければ`LINE_TOKEN_INVALID`。
 2. そのチャネルに**別のWebhook URL**が設定済みなら、何も変えずに`LINE_WEBHOOK_IN_USE`を返す。画面は今のURLを示し、
-   置き換えてよいか確認する（既存のチャットボット等を黙って止めないため）。今のURLはエラーの`message`に入れる。
+   置き換えてよいか、元のサービスにも転送するかを確認する（既存のチャットボット等を黙って止めないため）。今のURLはエラーの`message`に入れる。
    VAIXIOの別ドメイン（`VAIXIO_ALLOWED_HOSTS`）の同じパスは設定済みとみなし、URLを変えない。
 3. 保存してから、LINEの接続テストをVAIXIOのURLに対して実行する。署名が合わなければ`LINE_SECRET_MISMATCH`とし、
    保存前の状態に戻す。その他の理由で届かなければ`LINE_WEBHOOK_UNREACHABLE`とし、同じく戻す。
@@ -55,26 +56,49 @@ userId調べ・再起動）を無くし、お客様がダッシュボードの�
 | エンドポイント | 内容 |
 |---|---|
 | `GET /dashboard-api/line` | 現在の設定。`{available, availableTargets, connected, managedBy, botName, webhook: {url, status}, targets, googleLocation, confirm, senders: [{id, name, createdAt}]}` |
-| `PUT /dashboard-api/line/connection` | `{channel_secret, access_token, replace_webhook?}`。§3。成功時は`GET`と同じ形 |
-| `DELETE /dashboard-api/line/connection` | 連携解除。キーを消し、以後Webhookは404。スタッフの一覧も消す |
+| `PUT /dashboard-api/line/connection` | `{channel_secret, access_token, replace_webhook?, keep_existing?}`。§3。成功時は`GET`と同じ形 |
+| `DELETE /dashboard-api/line/connection` | 連携解除。キーを消し、以後Webhookは404。スタッフの一覧と転送先も消す |
 | `PUT /dashboard-api/line/settings` | `{targets, google_location: {account_id, location_id, name}?, confirm: boolean}` |
 | `GET /dashboard-api/line/locations` | GBPの店舗一覧（`google_business_profile.location.list`をRouter経由で実行） |
 | `POST /dashboard-api/line/sender-code` | `{code, expiresAt}` |
 | `DELETE /dashboard-api/line/senders/:id` | スタッフを外す |
+| `GET /dashboard-api/line/keys` | `{customerId, basicId, channelId, channelSecretHint, accessTokenHint, canReveal}`。§7 |
+| `POST /dashboard-api/line/keys/reveal` | `{password}` → `{channelSecret, accessToken}`。§7 |
+| `/dashboard-api/line/destinations` | 通知の転送先。`specs/line-webhook-forwarding.md` §6 |
 
 - `managedBy`: `dashboard` / `config`（従来方式で稼働中。送信者の一覧は空で返す）/ `none`。
 - `webhook.status`: `active` / `inactive`（「Webhookの利用」がオフ）/ `other_url` / `unknown`（LINEに問い合わせできない）。
 - エラーは`{error: <コード>, message?}`。`LINE_TOKEN_INVALID`・`LINE_SECRET_MISMATCH`・`LINE_WEBHOOK_UNREACHABLE`・
   `INVALID_INPUT`は400、`LINE_WEBHOOK_IN_USE`・`LINE_NOT_CONNECTED`は409、`NOT_ALLOWED`は403、`LINE_UNAVAILABLE`は503。
+  `LINE_PASSWORD_WRONG`は403、`LINE_PASSWORD_UNSET`は409、`LINE_REVEAL_LIMIT`は429。
 
 ### 6. 画面（`/line`、メニュー「LINE設定」）
 
 メニューは契約に含まれる顧客にだけ出す（`GET /dashboard-api/me`の`lineAvailable`）。
 
-1. **LINE公式アカウント**: 2つのキーの入力欄（伏せ字・保存後は空に戻す）、取得場所の案内、接続中のアカウント名、
+1. **LINE公式アカウント**: 2つのキーの入力欄（伏せ字・保存後は空に戻す）、IDとキーの確認（§7）、取得場所の案内、接続中のアカウント名、
    Webhookの状態、キーの変更、連携解除（確認あり）。
 2. **投稿先**: Instagram / GBPのチェック、GBPの店舗選択、「投稿前にLINEで確認する」（既定オン）。
 3. **写真を送れるスタッフ**: 登録コードの発行、一覧、外す。
+4. **ほかのサービスへの転送**: `specs/line-webhook-forwarding.md`。
+
+### 7. IDとキーの確認
+
+LINE Developersのものと同じか確かめたり、別のサービスに同じキーを設定したりできるよう、登録した内容を画面で確認できる。
+
+- いつも表示: LINEのベーシックID、チャネルID、VAIXIOの顧客ID、Webhook URL（コピーできる）。
+  ベーシックIDとチャネルIDはその場でLINEに問い合わせる。取得できなければ「確認できません」と出す。
+- 2つのキーは末尾4文字だけを出す（16文字未満の値は何も出さない）。
+- 全体の表示には**ログインのパスワードの再入力**が必要。トークンがあればお店になりすましてメッセージを送れるため、
+  開いたままの画面から他人に見られないようにする。表示して1分たつと画面は伏せ字に戻る。
+- パスワードの確認は1人につき15分に5回まで（通れば数え直す）。回数はサーバーのメモリに持ち、再起動で消える。
+- 全体を見た時と、パスワードが違った時は、アカウントIDと日時をログに残す（`line_keys_revealed` / `line_keys_reveal_refused`）。
+  記録できない時は表示しない。応答は`Cache-Control: no-store`。
+- パスワードの無いアカウント（Googleログインだけ）は末尾4文字まで。Googleでの本人確認のやり直しは、ログイン済みの
+  ブラウザでは選ぶだけで通ることがあるため、確実な方法を決めてから対応する。
+- `config.yaml`で動いているお店（`managedBy: config`）のキーは運用者の管理なので出さない（`LINE_NOT_CONNECTED`）。
+- 管理者の画面からは、これまで通りお店のキーを見られない（`specs/admin-console.md`）。
+- 許可ボタンでつなぐサービス（Instagram・GBP・TikTok等）のトークンは自動で更新され、お客様が使う場面が無いため、表示しない。
 
 ## 既知の制約・スコープ外
 

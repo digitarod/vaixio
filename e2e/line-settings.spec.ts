@@ -13,6 +13,9 @@ const SECRET = "e2e-channel-secret";
 const appUrl = `http://127.0.0.1:${process.env.E2E_PORT ?? 3500}`;
 
 let server: Server;
+/** 通知の転送先になる、ほかのサービス役 */
+let bot: Server;
+let forwarded: Array<{ path?: string; valid: boolean; events: Array<{ type: string }> }> = [];
 let endpoint: string | undefined;
 let replies: string[] = [];
 
@@ -31,9 +34,10 @@ test.beforeAll(async () => {
         res.writeHead(status, { "Content-Type": "application/json" });
         res.end(JSON.stringify(body));
       };
+      if (req.url === "/v2/oauth/verify") return send(200, { client_id: "1650000000" });
       if (req.headers.authorization !== `Bearer ${TOKEN}`) return send(401, { message: "Authentication failed" });
       const path = req.url?.replace("/v2/bot", "");
-      if (path === "/info") return send(200, { displayName: "模擬サロン" });
+      if (path === "/info") return send(200, { displayName: "模擬サロン", basicId: "@e2esalon" });
       if (path === "/channel/webhook/endpoint" && req.method === "PUT") {
         endpoint = JSON.parse(raw).endpoint;
         return send(200, {});
@@ -52,15 +56,26 @@ test.beforeAll(async () => {
     });
   });
   await new Promise<void>((resolve) => server.listen(3599, "127.0.0.1", resolve));
+  bot = createServer((req, res) => {
+    let raw = "";
+    req.on("data", (chunk) => (raw += chunk));
+    req.on("end", () => {
+      const valid = req.headers["x-line-signature"] === createHmac("sha256", SECRET).update(raw).digest("base64");
+      forwarded.push({ path: req.url, valid, events: JSON.parse(raw).events });
+      res.writeHead(200).end();
+    });
+  });
+  await new Promise<void>((resolve) => bot.listen(3598, "127.0.0.1", resolve));
 });
 
 test.afterAll(async () => {
-  await new Promise((resolve) => server.close(resolve));
+  await Promise.all([server, bot].map((s) => new Promise((resolve) => s.close(resolve))));
 });
 
 test.beforeEach(() => {
   endpoint = undefined;
   replies = [];
+  forwarded = [];
 });
 
 async function register(page: Page, customer: string): Promise<void> {
@@ -92,10 +107,26 @@ test("LINEの連携・投稿先・スタッフ登録・解除を画面だけで�
   endpoint = "https://chatbot.example.net/hook";
   await fillKeys(page, SECRET, TOKEN);
   await expect(page.getByText("https://chatbot.example.net/hook")).toBeVisible();
-  await page.getByRole("button", { name: "VAIXIOに切り替える" }).click();
+  await page.getByRole("button", { name: "VAIXIOだけにする" }).click();
   await expect(page.getByText("模擬サロン")).toBeVisible();
   await expect(page.getByText("受信できます")).toBeVisible();
   expect(endpoint).toBe(`${appUrl}/webhooks/line/${CUSTOMER}`);
+
+  await expect(page.getByText("@e2esalon")).toBeVisible();
+  await expect(page.getByText("1650000000")).toBeVisible();
+  await expect(page.getByText(TOKEN)).toHaveCount(0);
+  await expect(page.getByText(`••••${TOKEN.slice(-4)}`)).toBeVisible();
+  await page.getByRole("button", { name: "キーの全体を表示" }).click();
+  await page.getByLabel("VAIXIOのログインパスワード").fill("wrong-password");
+  await page.getByRole("button", { name: "表示する" }).click();
+  await expect(page.getByText("パスワードが正しくありません")).toBeVisible();
+  await page.getByLabel("VAIXIOのログインパスワード").fill("hunter2hunter2");
+  await page.getByRole("button", { name: "表示する" }).click();
+  await expect(page.getByText(TOKEN)).toBeVisible();
+  await expect(page.getByText(SECRET)).toBeVisible();
+  if (process.env.E2E_SHOT_KEYS) await page.screenshot({ path: process.env.E2E_SHOT_KEYS, fullPage: true, animations: "disabled" });
+  await page.getByRole("button", { name: "キーを隠す" }).click();
+  await expect(page.getByText(TOKEN)).toHaveCount(0);
 
   await page.getByLabel("Instagram").check();
   await page.getByRole("button", { name: "投稿先を保存" }).click();
@@ -122,6 +153,51 @@ test("LINEの連携・投稿先・スタッフ登録・解除を画面だけで�
   await page.getByRole("button", { name: "解除する" }).click();
   await expect(page.getByText("未連携")).toBeVisible();
   expect((await deliver([])).status).toBe(404);
+});
+
+test("今のWebhookを残したまま切り替え、複数のサービスへ通知を転送できる", async ({ page }) => {
+  await register(page, CUSTOMER);
+  await page.goto("/line");
+  endpoint = "http://127.0.0.1:3598/chatbot";
+  await fillKeys(page, SECRET, TOKEN);
+  await page.getByRole("button", { name: "今のサービスにも転送する" }).click();
+  const list = page.getByRole("list", { name: "転送先" });
+  await expect(list).toContainText("http://127.0.0.1:3598/chatbot");
+  expect(endpoint).toBe(`${appUrl}/webhooks/line/${CUSTOMER}`);
+
+  await page.getByRole("button", { name: "転送先を追加" }).click();
+  await page.getByLabel("名前").fill("予約システム");
+  await page.getByRole("textbox", { name: "Webhook URL" }).fill("https://192.168.0.1/hook");
+  await page.getByLabel("メッセージ").uncheck();
+  await page.getByRole("button", { name: "追加する" }).click();
+  await expect(page.getByText("このURLには転送できません")).toBeVisible();
+  await page.getByRole("textbox", { name: "Webhook URL" }).fill("http://127.0.0.1:3598/booking");
+  await page.getByRole("button", { name: "追加する" }).click();
+  await expect(list).toContainText("予約システム");
+  await page.getByRole("button", { name: "予約システムの接続を確認" }).click();
+  await expect(list).toContainText("届きました");
+  expect(forwarded).toEqual([{ path: "/booking", valid: true, events: [] }]);
+
+  forwarded = [];
+  const source = { type: "user", userId: "Uguest" };
+  await deliver([{ type: "message", source, message: { id: "1", type: "text", text: "こんにちは" } }, { type: "follow", source }]);
+  await expect.poll(() => forwarded.length).toBe(2);
+  expect(forwarded.every((f) => f.valid)).toBe(true);
+  expect(forwarded.find((f) => f.path === "/chatbot")!.events).toHaveLength(2);
+  expect(forwarded.find((f) => f.path === "/booking")!.events.map((e) => e.type)).toEqual(["follow"]);
+  if (process.env.E2E_SHOT_FORWARD) {
+    await page.reload();
+    await expect(list).toBeVisible();
+    await page.screenshot({ path: process.env.E2E_SHOT_FORWARD, fullPage: true, animations: "disabled" });
+  }
+
+  await page.getByRole("button", { name: "予約システムを削除" }).click();
+  await page.getByRole("button", { name: "削除する" }).click();
+  await expect(list).not.toContainText("予約システム");
+  await page.getByRole("button", { name: "連携を解除" }).click();
+  await expect(page.getByText("ほかのサービスへの転送も止まります")).toBeVisible();
+  await page.getByRole("button", { name: "解除する" }).click();
+  await expect(page.getByText("未連携")).toBeVisible();
 });
 
 test("LINEが契約に含まれない顧客にはメニューを出さない", async ({ page }) => {
