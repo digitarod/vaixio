@@ -50,7 +50,7 @@ export function PostPage() {
 
   return (
     <section className="console-enter">
-      <PageHeader eyebrow="PUBLISH / 02" title="投稿" description={kind ? DESCRIPTIONS[kind] : "連携したサービスへ投稿します。"} />
+      <PageHeader eyebrow="PUBLISH" title="投稿" description={kind ? DESCRIPTIONS[kind] : "連携したサービスへ投稿します。"} />
       {error && <Alert variant="error">{error}</Alert>}
       {!error && !available && <Spinner label="使える投稿先を確認しています..." />}
       {available && !kind && <Alert variant="warning">この契約では投稿機能が有効になっていません。担当者にお問い合わせください。</Alert>}

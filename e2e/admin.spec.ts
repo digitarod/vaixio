@@ -51,7 +51,7 @@ test("管理者がお店を追加・招待し、停止と再開ができる", as
   const owner = `${unique("owner-e2e")}@example.com`;
   await register(shop, url, owner);
   await expect(shop.getByText(name)).toBeVisible();
-  await expect(shop.getByRole("link", { name: "LINE設定" }).first()).toBeVisible();
+  await expect(shop.getByRole("link", { name: "チャット設定" }).first()).toBeVisible();
   await expect(shop.getByRole("link", { name: "管理者" })).toHaveCount(0);
   await shop.goto("/admin");
   await expect(shop.getByText("ページが見つかりませんでした")).toBeVisible();

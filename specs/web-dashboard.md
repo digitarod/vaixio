@@ -23,6 +23,9 @@
 | `/login` | メール・パスワードでログイン。認証済みなら自動的に`/connections`へ |
 | `/register` | 招待リンク（`/register#invite=...`）から開き、メール・パスワード（確認あり）で新規登録。招待が無い・無効ならフォームを出さず案内だけ表示（`specs/customer-access.md`）。エラーは`errorMessages.ts`で日本語化 |
 | `/connections` | 連携済みプラットフォーム一覧＋「Instagramを連携する」ボタン（既存の`/oauth/instagram/start?customer=<slug>`への通常リンク。SPA側でOAuthフローを再実装しない）。有効期限が近い/切れている連携は警告表示 |
+| `/post` | 投稿画面（`specs/dashboard-post.md`・`specs/dashboard-photo-post.md`） |
+| `/chat`・`/line` | チャット設定とLINE設定（`specs/api-settings.md` §4・`specs/dashboard-line-settings.md`） |
+| `/api-settings` | API設定（`specs/api-settings.md`） |
 | `/audit` | 直近の監査イベント一覧テーブル（成功=緑/失敗=赤、dry_runバッジ） |
 | `*` | 404ページ |
 

@@ -31,6 +31,11 @@ export function verifyBearerToken(customer: string, presentedToken: string | und
   return timingSafeEqual(presentedToken, expected);
 }
 
+/** 運営者が環境変数にトークンを入れているか。値は返さない。 */
+export function hasManagedToken(customer: string): boolean {
+  return Boolean(process.env[`VAULT__${toEnvSegment(customer)}__MCP_TOKEN`]);
+}
+
 function toEnvSegment(value: string): string {
   return value.toUpperCase().replace(/[^A-Z0-9]/g, "_");
 }

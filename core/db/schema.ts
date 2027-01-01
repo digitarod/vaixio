@@ -132,6 +132,19 @@ export const dashboardInvites = pgTable("dashboard_invites", {
   usedAt: timestamp("used_at", { withTimezone: true }),
 });
 
+/** 画面で発行したMCP/REST用のトークン（specs/api-settings.md）。本体は保存せず、SHA-256ハッシュと末尾4文字だけを持つ。 */
+export const apiTokens = pgTable("api_tokens", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  customerId: uuid("customer_id")
+    .notNull()
+    .references(() => customers.id),
+  name: text("name").notNull(),
+  tokenHash: text("token_hash").notNull().unique(),
+  hint: text("hint").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  lastUsedAt: timestamp("last_used_at", { withTimezone: true }),
+});
+
 /**
  * ダッシュボードの「LINE設定」（specs/dashboard-line-settings.md §2）。DBが唯一の真実の源。
  * 行がある顧客は config.yaml の line_inbound を使わない。キーは core/auth-vault/secret-box.ts で暗号化済みの値。

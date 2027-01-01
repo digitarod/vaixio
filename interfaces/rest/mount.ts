@@ -1,5 +1,5 @@
-import type { Express } from "express";
-import { verifyBearerToken } from "../../core/auth-vault/index.js";
+import type { Express, Response } from "express";
+import { type ApiAccess, checkApiAccess } from "../../core/auth-vault/api-access.js";
 import type { ErrorCode } from "../../core/domain/schemas.js";
 import { loadCustomerConfig } from "../../core/registry/customer-config.js";
 import type { Router } from "../../core/router/index.js";
@@ -21,10 +21,7 @@ const ERROR_STATUS: Record<ErrorCode, number> = {
 export function mountRest(app: Express, router: Router): void {
   app.get("/v1/customers/:customer/tools", async (req, res) => {
     const customer = req.params.customer;
-    if (!(await authorize(customer, req.header("authorization")))) {
-      res.status(401).json({ error: "unauthorized" });
-      return;
-    }
+    if (refuse(await authorize(customer, req.header("authorization")), res)) return;
     const tools = await router.getCatalogFor(customer);
     res.json({
       tools: tools.map((entry) => ({
@@ -38,10 +35,7 @@ export function mountRest(app: Express, router: Router): void {
 
   app.post("/v1/customers/:customer/tools/:toolName", async (req, res) => {
     const { customer, toolName } = req.params;
-    if (!(await authorize(customer, req.header("authorization")))) {
-      res.status(401).json({ error: "unauthorized" });
-      return;
-    }
+    if (refuse(await authorize(customer, req.header("authorization")), res)) return;
 
     const traceId = generateTraceId();
     const result = await router.handleToolCall({
@@ -60,9 +54,15 @@ export function mountRest(app: Express, router: Router): void {
   });
 }
 
-async function authorize(customer: string, authHeader: string | undefined): Promise<boolean> {
+async function authorize(customer: string, authHeader: string | undefined): Promise<ApiAccess> {
   const config = await loadCustomerConfig(customer);
-  if (!config) return false;
-  const token = authHeader?.startsWith("Bearer ") ? authHeader.slice("Bearer ".length) : undefined;
-  return verifyBearerToken(customer, token);
+  return config ? checkApiAccess(customer, authHeader) : "denied";
+}
+
+/** 通してよければ false。拒否する時は応答まで返す。 */
+function refuse(access: ApiAccess, res: Response): boolean {
+  if (access === "ok") return false;
+  if (access === "denied") res.status(401).json({ error: "unauthorized" });
+  else res.status(503).json({ error: "temporarily unavailable" });
+  return true;
 }

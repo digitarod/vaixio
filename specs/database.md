@@ -40,6 +40,8 @@ try/catchで囲み、失敗は握りつぶす。
   JSONL書き込み直後に射影する。
 - **dashboard_invites**: `id`, `customer_id(fk)`, `token_hash(unique)`, `expires_at`（発行から7日）, `used_at`。
   ダッシュボード登録用の招待（`specs/customer-access.md` §1）。Postgresが真実の源。
+- **api_tokens**: `id`, `customer_id(fk)`, `name`, `token_hash(unique)`, `hint`（末尾4文字）, `created_at`, `last_used_at`。
+  画面で発行したMCP/REST用のトークン（`specs/api-settings.md`）。Postgresが真実の源。
 - **line_settings**: `customer_id(pk,fk)`, `channel_secret_enc`, `access_token_enc`（暗号化）, `bot_name`, `targets(jsonb)`,
   `google_location(jsonb)`, `confirm`, `sender_code_hash`, `sender_code_expires_at`, timestamps。
 - **line_senders**: `id`, `customer_id(fk)`, `user_id`, `display_name`, `created_at`。`(customer_id, user_id)`はunique。

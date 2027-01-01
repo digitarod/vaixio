@@ -72,7 +72,7 @@ userId調べ・再起動）を無くし、お客様がダッシュボードの�
   `INVALID_INPUT`は400、`LINE_WEBHOOK_IN_USE`・`LINE_NOT_CONNECTED`は409、`NOT_ALLOWED`は403、`LINE_UNAVAILABLE`は503。
   `LINE_PASSWORD_WRONG`は403、`LINE_PASSWORD_UNSET`は409、`LINE_REVEAL_LIMIT`は429。
 
-### 6. 画面（`/line`、メニュー「LINE設定」）
+### 6. 画面（`/line`、メニュー「チャット設定」→「LINE」）
 
 メニューは契約に含まれる顧客にだけ出す（`GET /dashboard-api/me`の`lineAvailable`）。
 
