@@ -19,7 +19,7 @@ export function CopyRow({ label, value, copyable = true }: { label: string; valu
     <div className="flex flex-col gap-1">
       <dt className="text-[13px] font-medium text-[#5c5663]">{label}</dt>
       <dd className="flex items-start gap-3">
-        <span className="min-w-0 flex-1 break-all font-mono text-xs leading-6 text-[#211d27]">{value ?? "確認できません"}</span>
+        <span className="min-w-0 flex-1 whitespace-pre-wrap break-all font-mono text-xs leading-6 text-[#211d27]">{value ?? "確認できません"}</span>
         {copyable && value !== null && (
           <button
             type="button"

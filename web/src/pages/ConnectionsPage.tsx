@@ -31,7 +31,7 @@ export function ConnectionsPage() {
   return (
     <section className="console-enter">
       <PageHeader
-        eyebrow="CONNECTOR WORKSPACE / 01"
+        eyebrow="CONNECTOR WORKSPACE"
         title="連携サービス"
         description="事業で使うサービスを接続し、AIエージェントが安全に行動できる環境を整えます。"
       />

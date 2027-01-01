@@ -11,6 +11,8 @@ const KNOWN_ERRORS: Record<string, string> = {
   LINE_TOKEN_INVALID: "チャネルアクセストークンが正しくありません。LINE Developersで発行し直して、もう一度貼り付けてください",
   LINE_SECRET_MISMATCH: "チャネルシークレットが正しくありません。アクセストークンと同じチャネルのものか確認してください",
   LINE_WEBHOOK_UNREACHABLE: "LINEからVAIXIOへの接続を確認できませんでした。時間をおいて、もう一度お試しください",
+  API_TOKEN_LIMIT: "発行できるトークンの数が上限です。使っていないものを停止してください",
+  API_UNAVAILABLE: "処理できませんでした。時間をおいて、もう一度お試しください",
   LINE_PASSWORD_WRONG: "パスワードが正しくありません",
   LINE_PASSWORD_UNSET: "Googleでログインしているアカウントでは、キーの全体を表示できません",
   LINE_REVEAL_LIMIT: "パスワードの確認に続けて失敗したため、表示を止めています。15分ほどおいて、もう一度お試しください",

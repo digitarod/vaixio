@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { describeLineError, fetchLine, type LineOverview } from "../api/line";
 import { PageHeader } from "../components/layout/PageHeader";
 import { LineConnectionCard } from "../components/line/LineConnectionCard";
@@ -33,7 +34,8 @@ export function LinePage() {
 
   return (
     <section className="console-enter">
-      <PageHeader eyebrow="LINE / 04" title="LINE設定" description="スタッフがお店のLINEに送った写真を、InstagramやGoogleに投稿するための設定です。" />
+      <Link to="/chat" className="mb-5 inline-block text-sm text-brand-700 underline">チャット設定に戻る</Link>
+      <PageHeader eyebrow="CHAT / LINE" title="LINE設定" description="スタッフがお店のLINEに送った写真を、InstagramやGoogleに投稿するための設定です。" />
       {error ? (
         <Alert variant="error">{error}</Alert>
       ) : line === null ? (

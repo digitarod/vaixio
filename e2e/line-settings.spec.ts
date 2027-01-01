@@ -96,7 +96,8 @@ async function fillKeys(page: Page, secret: string, token: string): Promise<void
 
 test("LINEの連携・投稿先・スタッフ登録・解除を画面だけで行える", async ({ page }) => {
   await register(page, CUSTOMER);
-  await page.getByRole("link", { name: "LINE設定" }).first().click();
+  await page.getByRole("link", { name: "チャット設定" }).first().click();
+  await page.getByRole("link", { name: "LINEを設定する" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("LINE設定");
 
   await fillKeys(page, SECRET, "wrong-token");
@@ -203,7 +204,7 @@ test("今のWebhookを残したまま切り替え、複数のサービスへ通�
 test("LINEが契約に含まれない顧客にはメニューを出さない", async ({ page }) => {
   await register(page, "admin");
   await expect(page.getByRole("link", { name: "実行履歴" }).first()).toBeVisible();
-  await expect(page.getByRole("link", { name: "LINE設定" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "チャット設定" })).toHaveCount(0);
   await page.goto("/line");
   await expect(page.getByText("LINEからの投稿がまだ有効になっていません")).toBeVisible();
 });

@@ -2,7 +2,7 @@ import { Server } from "@modelcontextprotocol/sdk/server/index.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { CallToolRequestSchema, ListToolsRequestSchema } from "@modelcontextprotocol/sdk/types.js";
 import type { Express } from "express";
-import { verifyBearerToken } from "../../core/auth-vault/index.js";
+import { checkApiAccess } from "../../core/auth-vault/api-access.js";
 import { loadCustomerConfig } from "../../core/registry/customer-config.js";
 import type { Router } from "../../core/router/index.js";
 import { generateTraceId } from "../../core/telemetry/trace.js";
@@ -21,9 +21,10 @@ export function mountMcp(app: Express, router: Router): void {
       return;
     }
 
-    const token = extractBearerToken(req.header("authorization"));
-    if (!verifyBearerToken(customer, token)) {
-      res.status(401).json(jsonRpcError(-32002, "unauthorized"));
+    const access = await checkApiAccess(customer, req.header("authorization"));
+    if (access !== "ok") {
+      if (access === "denied") res.status(401).json(jsonRpcError(-32002, "unauthorized"));
+      else res.status(503).json(jsonRpcError(-32603, "temporarily unavailable"));
       return;
     }
 
@@ -70,11 +71,6 @@ export function mountMcp(app: Express, router: Router): void {
   app.get("/mcp/:customer", (_req, res) => {
     res.status(405).json(jsonRpcError(-32000, "Method not allowed."));
   });
-}
-
-function extractBearerToken(header: string | undefined): string | undefined {
-  if (!header?.startsWith("Bearer ")) return undefined;
-  return header.slice("Bearer ".length);
 }
 
 function jsonRpcError(code: number, message: string) {
