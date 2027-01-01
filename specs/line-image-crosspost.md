@@ -180,6 +180,8 @@ DBが唯一の真実の源（予約投稿と同じ扱い）。`DATABASE_URL`未�
 - スタッフへ: 投稿結果をLINEで知らせる。reply tokenは時間が経つと使えないため、投稿後の結果は
   `line.message.send`（push）で送る（LINEの無料メッセージ通数を1投稿あたり1通消費する）。
   - 例: 「Instagram: 投稿しました ／ Googleビジネスプロフィール: 失敗（連携の有効期限切れ。管理者に連絡してください）」
+  - 成功した投稿先には、公開された投稿を開けるURLを次の行に付ける（Instagramは`permalink`、GBPの投稿は`search_url`）。
+    URLを取れなかった時は付けない。その場合も投稿は成功として知らせる。GBPの「写真」への追加には付けない。
   - エラーはtaxonomyの`code`に応じた日本語の短文にする。`AUTH_EXPIRED`は「連携のやり直しが必要」。
 - 運用者へ: すべての投稿はRouterを通るので監査ログ（ダッシュボードの「実行履歴」）とフライトレコーダに残り、
   `vaixio.errors.recent`で調べられる。Webhook処理自体の失敗は`log()`に`phase: line_webhook_failed`で記録する。

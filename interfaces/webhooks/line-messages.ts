@@ -1,5 +1,6 @@
-import type { LineDraftMedia, LineDraftResult } from "../../core/db/repositories/line-post-drafts.js";
+import type { LineDraftMedia } from "../../core/db/repositories/line-post-drafts.js";
 import type { LineInboundConfig } from "../../core/domain/schemas.js";
+import type { PublishResult } from "./line-publish.js";
 
 /**
  * スタッフに返すLINEメッセージの文面（specs/line-image-crosspost.md §5〜§7・§10）。
@@ -116,12 +117,14 @@ const ERROR_LABELS: Record<string, string> = {
   UNKNOWN: "原因不明のエラーです。管理者に連絡してください",
 };
 
-export function resultMessage(results: LineDraftResult[]): string {
+export function resultMessage(results: PublishResult[]): string {
   const lines = ["投稿結果をお知らせします。", ""];
   for (const r of results) {
     const label = TARGET_LABELS[r.target] ?? r.target;
     const detail = r.ok ? (r.message ?? "投稿しました") : `失敗（${ERROR_LABELS[r.error_code ?? "UNKNOWN"] ?? ERROR_LABELS.UNKNOWN}）`;
     lines.push(`・${label}：${detail}`);
+    // LINEは本文のURLをそのまま押せるリンクにする。
+    if (r.ok && r.url) lines.push(r.url);
   }
   // 残りの写真が投稿の中に見当たらず迷わないよう、載った場所を補足する。
   if (results.some((r) => r.target === "google_business_profile_photos" && r.ok)) {

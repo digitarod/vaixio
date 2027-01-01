@@ -8,9 +8,14 @@ import type { LineInboundConfig, ToolInvocationResult } from "../../core/domain/
  */
 export type CallTool = (toolName: string, args: Record<string, unknown>) => Promise<ToolInvocationResult>;
 
+/** url は公開された投稿のページ。取れなかった時は無い。 */
+export interface PublishResult extends LineDraftResult {
+  url?: string;
+}
+
 export interface PublishOutcome {
   status: Extract<LineDraftStatus, "posted" | "partially_failed" | "failed">;
-  results: LineDraftResult[];
+  results: PublishResult[];
 }
 
 /** 画面からの写真投稿（specs/dashboard-photo-post.md）とも共用する。 */
@@ -26,15 +31,15 @@ export async function publishDraft(
 ): Promise<PublishOutcome> {
   const caption = draft.caption ?? "";
   const urls = draft.media.map((m) => m.url);
-  const main: LineDraftResult[] = [];
-  const extra: LineDraftResult[] = [];
+  const main: PublishResult[] = [];
+  const extra: PublishResult[] = [];
 
   if (config.targets.includes("instagram")) {
     const result = await callTool("instagram.post.create", {
       caption,
       media: urls.map((url) => ({ url, type: "image" })),
     });
-    main.push(toResult("instagram", result, (data) => stringField(data, "media_id")));
+    main.push(toResult("instagram", result, "media_id", "permalink"));
   }
 
   const gbp = config.google_business_profile;
@@ -43,7 +48,7 @@ export async function publishDraft(
     let photoUrls = urls;
     if (caption !== "") {
       const result = await callTool("google_business_profile.post.create", { ...location, summary: caption, photo_url: urls[0] });
-      main.push(toResult("google_business_profile", result, (data) => stringField(data, "post_name")));
+      main.push(toResult("google_business_profile", result, "post_name", "search_url"));
       photoUrls = urls.slice(1);
     }
     if (photoUrls.length > 0) {
@@ -79,8 +84,11 @@ async function addPhotos(
   };
 }
 
-function toResult(target: string, result: ToolInvocationResult, idOf: (data: unknown) => string | undefined): LineDraftResult {
-  if (result.ok) return { target, ok: true, id: idOf(result.data) };
+function toResult(target: string, result: ToolInvocationResult, idKey: string, urlKey: string): PublishResult {
+  if (result.ok) {
+    const url = stringField(result.data, urlKey);
+    return { target, ok: true, id: stringField(result.data, idKey), ...(url?.startsWith("https://") ? { url } : {}) };
+  }
   return { target, ok: false, error_code: result.error.code, message: result.error.message };
 }
 

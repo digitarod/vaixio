@@ -26,8 +26,8 @@ function setup(config: LineInboundConfig = BASE_CONFIG, failing: Record<string, 
       mediaSeq += 1;
       return { ok: true, data: { media_id: `m${mediaSeq}`, url: `https://v.example.com/media/m${mediaSeq}`, width: 1080, height: 1080 } };
     }
-    if (tool === "instagram.post.create") return { ok: true, data: { media_id: "ig1" } };
-    if (tool === "google_business_profile.post.create") return { ok: true, data: { post_name: "lp1" } };
+    if (tool === "instagram.post.create") return { ok: true, data: { media_id: "ig1", permalink: "https://www.instagram.com/p/ig1/" } };
+    if (tool === "google_business_profile.post.create") return { ok: true, data: { post_name: "lp1", search_url: "https://local.google.com/place?id=1" } };
     return { ok: true, data: {} };
   };
 
@@ -115,7 +115,8 @@ describe("LINE image crosspost flow", () => {
     expect(t.expiries).toHaveLength(3);
     const push = t.calls.find((c) => c.tool === "line.message.send");
     expect(push?.args.to).toBe("Ustaff");
-    expect(push?.args.message).toContain("Instagram：投稿しました");
+    expect(push?.args.message).toContain("Instagram：投稿しました\nhttps://www.instagram.com/p/ig1/");
+    expect(push?.args.message).toContain("（投稿）：投稿しました\nhttps://local.google.com/place?id=1");
   });
 
   it("does not post twice when 投稿する is pressed twice", async () => {
