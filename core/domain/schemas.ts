@@ -128,7 +128,10 @@ export const OAuthTokenRecord = z.object({
   refreshToken: z.string().optional(),
   accountId: z.string(),
   accountName: z.string().optional(),
+  // 今のアクセストークンを取得した時刻。自動更新のたびに変わるため、連携した日には使えない。
   obtainedAt: z.string(),
+  // 本人が連携した時刻。自動更新では変えない。この項目ができる前の連携には無い。
+  connectedAt: z.string().optional(),
   expiresAt: z.string().nullable(),
 });
 export type OAuthTokenRecord = z.infer<typeof OAuthTokenRecord>;
