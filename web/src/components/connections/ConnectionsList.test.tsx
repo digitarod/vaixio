@@ -35,6 +35,25 @@ describe("ConnectionsList", () => {
     expect(screen.getByText("Instagram")).toBeInTheDocument();
   });
 
+  it("アカウントのIDと連携した日を出す", () => {
+    const connections: Connection[] = [
+      { platform: "instagram", accountId: "17841400000000000", accountName: "acme", connectedAt: "2027-01-01T03:00:00.000Z", expiresAt: null },
+    ];
+    render(<ConnectionsList connections={connections} customerSlug="acme-corp" connectable={ALL} />);
+
+    expect(screen.getByText("17841400000000000")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "InstagramアカウントのIDをコピー" })).toBeInTheDocument();
+    expect(screen.getByText("2027年1月1日")).toBeInTheDocument();
+  });
+
+  it("連携した日の記録が無い連携では、日付の行を出さない", () => {
+    const connections: Connection[] = [{ platform: "tiktok", accountId: "open-1", connectedAt: null, expiresAt: null, autoRefresh: true }];
+    render(<ConnectionsList connections={connections} customerSlug="acme-corp" connectable={ALL} />);
+
+    expect(screen.getByText("open-1")).toBeInTheDocument();
+    expect(screen.queryByText("連携した日")).not.toBeInTheDocument();
+  });
+
   it("renders multiple connections as multiple cards, and always shows the connect link", () => {
     const connections: Connection[] = [
       { platform: "instagram", accountName: "account_a", expiresAt: "2027-01-01T00:00:00.000Z" },

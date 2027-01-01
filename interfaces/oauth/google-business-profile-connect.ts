@@ -74,6 +74,7 @@ export function mountGoogleBusinessProfileOAuth(app: Express): void {
         accountId: account.accountId,
         accountName: account.accountName,
         obtainedAt: new Date().toISOString(),
+        connectedAt: new Date().toISOString(),
         expiresAt: new Date(Date.now() + tokens.expires_in * 1000).toISOString(),
       });
 

@@ -28,14 +28,14 @@ describe("startInstagramTokenRefreshJob", () => {
   });
 
   it("refreshes a token that expires within the 7-day window", async () => {
-    vi.spyOn(tokenStore, "listOAuthTokens").mockResolvedValue([tokenExpiringIn(3)]);
+    vi.spyOn(tokenStore, "listOAuthTokens").mockResolvedValue([{ ...tokenExpiringIn(3), connectedAt: "2026-12-01T00:00:00.000Z" }]);
     const saveSpy = vi.spyOn(tokenStore, "saveOAuthToken").mockResolvedValue(undefined);
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(jsonResponse(200, { access_token: "new_token", expires_in: 5183944 })));
 
     timer = startInstagramTokenRefreshJob();
     await vi.waitFor(() => expect(saveSpy).toHaveBeenCalled());
 
-    expect(saveSpy).toHaveBeenCalledWith(expect.objectContaining({ accessToken: "new_token", customer: "digitarod" }));
+    expect(saveSpy).toHaveBeenCalledWith(expect.objectContaining({ accessToken: "new_token", customer: "digitarod", connectedAt: "2026-12-01T00:00:00.000Z" }));
   });
 
   it("does not refresh a token that is not close to expiring", async () => {

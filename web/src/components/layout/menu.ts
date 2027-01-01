@@ -18,18 +18,21 @@ export interface MenuGroup {
  */
 export const CONNECTIONS_LABEL = "連携サービス";
 
-/** どこから頼み（入口）、どこへ届き（出口）、どうなったか（記録）の順に並べる。 */
+/** スマホで画面の下に常に出す3つ。ほかは「メニュー」の中に並べる。 */
+export const MOBILE_TABS = ["/post", "/connections", "/audit"];
+
+/** どこから頼み（インプット）、どこへ届き（アウトプット）、どうなったか（記録）の順に並べる。 */
 export function menuFor(user: AuthUser | null): MenuGroup[] {
   return [
     {
-      label: "入口",
+      label: "インプット",
       items: [
         { to: "/post", label: "投稿" },
         ...(user?.lineAvailable ? [{ to: "/chat", label: "チャット設定", also: "/line" }] : []),
         { to: "/api-settings", label: "API設定" },
       ],
     },
-    { label: "出口", items: [{ to: "/connections", label: CONNECTIONS_LABEL }] },
+    { label: "アウトプット", items: [{ to: "/connections", label: CONNECTIONS_LABEL }] },
     { label: "記録", items: [{ to: "/audit", label: "実行履歴" }] },
     ...(user?.isAdmin ? [{ label: "運営", items: [{ to: "/admin", label: "管理者" }] }] : []),
   ];

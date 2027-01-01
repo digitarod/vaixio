@@ -1,16 +1,11 @@
-import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../auth/AuthContext";
 import { BrandLockup } from "../brand/BrandLockup";
 import { Button } from "../ui/Button";
+import { useLogout } from "./use-logout";
 
 export function TopBar() {
-  const { user, signOut } = useAuth();
-  const navigate = useNavigate();
-
-  async function handleLogout() {
-    await signOut();
-    navigate("/login", { replace: true });
-  }
+  const { user } = useAuth();
+  const logout = useLogout();
 
   return (
     <header className="sticky top-0 z-30 border-b border-[#e8e5ed] bg-white/88 backdrop-blur-xl">
@@ -36,7 +31,8 @@ export function TopBar() {
               </div>
             </div>
           )}
-          <Button variant="secondary" onClick={handleLogout}>ログアウト</Button>
+          {/* スマホでは下の「メニュー」の中に置く */}
+          <div className="hidden lg:block"><Button variant="secondary" onClick={() => void logout()}>ログアウト</Button></div>
         </div>
       </div>
     </header>

@@ -1,8 +1,9 @@
 import type { ComponentType } from "react";
 import type { Connection } from "../../api/types";
-import { formatExpiry, isExpired, isExpiringSoon } from "../../lib/format";
+import { formatDateJa, formatExpiry, isExpired, isExpiringSoon } from "../../lib/format";
 import { Badge } from "../ui/Badge";
 import { Card } from "../ui/Card";
+import { CopyRow } from "../ui/CopyRow";
 import { FacebookIcon, GoogleIcon, InstagramIcon, LineIcon, TikTokIcon } from "./platform-icons";
 
 const PLATFORM_LABELS: Record<string, string> = {
@@ -11,6 +12,13 @@ const PLATFORM_LABELS: Record<string, string> = {
   google_business_profile: "Googleビジネスプロフィール",
   tiktok: "TikTok",
   line: "LINE",
+};
+
+const ID_LABELS: Record<string, string> = {
+  instagram: "InstagramアカウントのID",
+  facebook_page: "FacebookページのID",
+  google_business_profile: "GoogleビジネスプロフィールのアカウントID",
+  tiktok: "TikTokのID（VAIXIO専用）",
 };
 
 const PLATFORM_ICONS: Record<string, ComponentType<{ className?: string }>> = {
@@ -47,7 +55,12 @@ export function ConnectionCard({ connection }: { connection: Connection }) {
         <Badge tone="green">連携済み</Badge>
       </div>
 
-      <div className="mt-7 flex items-center gap-2 border-t border-[#eeeaf1] pt-4">
+      <dl className="mt-5 flex flex-col gap-3">
+        {connection.accountId && <CopyRow label={ID_LABELS[connection.platform] ?? "アカウントのID"} value={connection.accountId} />}
+        {connection.connectedAt && <CopyRow label="連携した日" value={formatDateJa(connection.connectedAt)} copyable={false} />}
+      </dl>
+
+      <div className="mt-5 flex items-center gap-2 border-t border-[#eeeaf1] pt-4">
         {warning && (
           <Badge tone={expired ? "red" : "amber"}>{expired ? "期限切れ" : "まもなく期限切れ"}</Badge>
         )}

@@ -1,6 +1,7 @@
 import express from "express";
 import type { Server } from "node:http";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import * as tokenStore from "../../core/auth-vault/token-store.js";
 import { closeDb } from "../../core/db/client.js";
 import { upsertCustomer } from "../../core/db/repositories/customers.js";
 import { createDashboardInvite } from "../../core/db/repositories/dashboard-invites.js";
@@ -65,6 +66,32 @@ runIfDb("dashboard-api HTTP routing", () => {
       });
     for (let i = 0; i < 2; i += 1) expect(await (await lookup(token)).json()).toEqual({ customerName: "テスト店" });
     expect((await lookup("bogus")).status).toBe(404);
+  });
+
+  it("returns the account id and the connected date of its own connections only, never the tokens", async () => {
+    const slug = `http-test-conn-${Date.now()}`;
+    const { token } = await createDashboardInvite((await upsertCustomer(slug, "テスト店")).id);
+    const registerRes = await fetch(`${baseUrl}/dashboard-api/auth/register`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ invite_token: token, email: `conn-${Date.now()}@example.com`, password: "hunter2hunter2" }),
+    });
+    const record = { platform: "tiktok", accessToken: "ACCESS", refreshToken: "REFRESH", accountId: "open-1", accountName: "サロン", obtainedAt: "2027-01-01T05:00:00.000Z", expiresAt: null };
+    const spy = vi.spyOn(tokenStore, "listOAuthTokens").mockResolvedValue([
+      { ...record, customer: slug, connectedAt: "2026-12-30T03:00:00.000Z" },
+      { ...record, customer: slug, platform: "instagram", refreshToken: undefined },
+      { ...record, customer: "other-shop", accountId: "other" },
+    ]);
+
+    const res = await fetch(`${baseUrl}/dashboard-api/connections`, { headers: { Cookie: registerRes.headers.get("set-cookie") ?? "" } });
+    spy.mockRestore();
+    expect(await res.json()).toEqual({
+      connections: [
+        { platform: "tiktok", accountId: "open-1", accountName: "サロン", connectedAt: "2026-12-30T03:00:00.000Z", expiresAt: null, autoRefresh: true },
+        // 記録を始める前の連携では、自動更新の時刻(obtainedAt)を連携日として見せない
+        { platform: "instagram", accountId: "open-1", accountName: "サロン", connectedAt: null, expiresAt: null, autoRefresh: false },
+      ],
+    });
   });
 
   it("rejects registration with a short password", async () => {

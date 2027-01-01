@@ -65,6 +65,7 @@ export function mountFacebookPageOAuth(app: Express): void {
         accountId: page.id,
         accountName: page.name,
         obtainedAt: new Date().toISOString(),
+        connectedAt: new Date().toISOString(),
         expiresAt: null,
       });
 

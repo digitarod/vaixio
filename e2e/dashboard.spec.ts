@@ -97,6 +97,54 @@ test.describe("顧客セルフサービスダッシュボード", () => {
     await expect(page).toHaveURL(/\/login/);
   });
 
+  test("連携済みのサービスに、アカウントのIDと連携した日が出る", async ({ page }) => {
+    // 本物の連携には各サービスの許可画面が必要なため、一覧の応答だけを差し替える
+    await page.route("**/dashboard-api/connections", (route) =>
+      route.fulfill({
+        json: {
+          connections: [
+            { platform: "instagram", accountId: "17841400000000000", accountName: "sample_shop", connectedAt: "2027-01-01T03:00:00.000Z", expiresAt: "2099-01-01T00:00:00.000Z", autoRefresh: false },
+            { platform: "google_business_profile", accountId: "100000000000000000000", accountName: "サンプル店", connectedAt: "2027-01-01T03:00:00.000Z", expiresAt: null, autoRefresh: true },
+            { platform: "tiktok", accountId: "-000SampleOpenIdSampleOpenIdSampleOpenId", accountName: "sample", connectedAt: null, expiresAt: null, autoRefresh: true },
+          ],
+        },
+      }),
+    );
+    await register(page, uniqueEmail("connection-id-e2e"));
+
+    const main = page.getByRole("main");
+    await expect(main.getByText("17841400000000000")).toBeVisible();
+    await expect(main.getByText("2027年1月1日", { exact: true })).toHaveCount(2);
+    await expect(main.getByText("-000SampleOpenIdSampleOpenIdSampleOpenId")).toBeVisible();
+    if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT, fullPage: true });
+  });
+
+  test.describe("スマホの幅", () => {
+    test.use({ viewport: { width: 390, height: 844 } });
+
+    test("画面の下のメニューから移動し、ログアウトできる", async ({ page }) => {
+      await register(page, uniqueEmail("mobile-menu-e2e"));
+      const nav = page.getByRole("navigation", { name: "メインナビゲーション" });
+      await nav.getByRole("link", { name: "実行履歴" }).click();
+      await expect(page).toHaveURL(/\/audit/);
+
+      await nav.getByRole("button", { name: "メニュー" }).click();
+      await expect(nav.getByText("アウトプット")).toBeVisible();
+      if (process.env.SHOT_MENU) await page.screenshot({ path: process.env.SHOT_MENU });
+      await nav.getByRole("link", { name: "API設定" }).click();
+      await expect(page).toHaveURL(/\/api-settings/);
+      await expect(nav.getByText("アウトプット")).toHaveCount(0);
+
+      await nav.getByRole("button", { name: "メニュー" }).click();
+      await page.keyboard.press("Escape");
+      await expect(nav.getByText("アウトプット")).toHaveCount(0);
+
+      await nav.getByRole("button", { name: "メニュー" }).click();
+      await nav.getByRole("button", { name: "ログアウト" }).click();
+      await expect(page).toHaveURL(/\/login/);
+    });
+  });
+
   test("登録済みメールアドレスで正しいパスワードでログインできる", async ({ page }) => {
     const email = uniqueEmail("login-e2e");
 

@@ -1,6 +1,7 @@
 import { Outlet } from "react-router-dom";
 import { BrandLockup } from "../brand/BrandLockup";
-import { MobileNavigation, SideNavigation } from "./Navigation";
+import { MobileNavigation } from "./MobileNavigation";
+import { SideNavigation } from "./Navigation";
 import { TopBar } from "./TopBar";
 
 export function DashboardLayout() {
@@ -19,10 +20,10 @@ export function DashboardLayout() {
       </aside>
       <div className="min-w-0">
         <TopBar />
-        <MobileNavigation />
-        <main className="mx-auto max-w-6xl px-5 py-8 sm:px-8 sm:py-10 lg:px-10 lg:py-12">
+        <main className="mx-auto max-w-6xl px-5 pb-28 pt-8 sm:px-8 sm:pt-10 lg:px-10 lg:py-12">
           <Outlet />
         </main>
+        <MobileNavigation />
       </div>
     </div>
   );

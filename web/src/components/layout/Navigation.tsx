@@ -1,12 +1,7 @@
-import { Link, useLocation } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { useAuth } from "../../auth/AuthContext";
-import { menuFor, type MenuItem } from "./menu";
-
-function useIsActive() {
-  const { pathname } = useLocation();
-  const under = (path: string) => pathname === path || pathname.startsWith(`${path}/`);
-  return ({ to, also }: MenuItem) => under(to) || (also !== undefined && under(also));
-}
+import { menuFor } from "./menu";
+import { useIsActive } from "./use-is-active";
 
 export function SideNavigation() {
   const { user } = useAuth();
@@ -36,33 +31,6 @@ export function SideNavigation() {
           })}
         </div>
       ))}
-    </nav>
-  );
-}
-
-/** スマホ用。項目が増えても文字が詰まらないよう、横にスクロールできる。 */
-export function MobileNavigation() {
-  const { user } = useAuth();
-  const isActive = useIsActive();
-  return (
-    <nav className="flex overflow-x-auto border-b border-[#e6e3eb] bg-white/92 px-2 backdrop-blur-xl lg:hidden" aria-label="メインナビゲーション">
-      {menuFor(user)
-        .flatMap((group) => group.items)
-        .map((item) => {
-          const active = isActive(item);
-          return (
-            <Link
-              key={item.to}
-              to={item.to}
-              aria-current={active ? "page" : undefined}
-              className={`relative grow whitespace-nowrap px-3 py-3 text-center text-xs font-medium transition-colors ${
-                active ? "text-brand-700 after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:bg-brand-600" : "text-[#77717e]"
-              }`}
-            >
-              {item.label}
-            </Link>
-          );
-        })}
     </nav>
   );
 }

@@ -26,7 +26,7 @@
    c. 短期→長期トークン（60日、`graph.instagram.com/access_token`）
    d. プロフィール取得（`graph.instagram.com/v21.0/me`）
    e. `core/auth-vault/token-store.ts`にAES-256-GCM暗号化して保存
-      （`{platform, customer, accessToken, accountId, accountName, obtainedAt, expiresAt}`）
+      （`{platform, customer, accessToken, accountId, accountName, obtainedAt, connectedAt, expiresAt}`）
 4. 連携完了後、顧客はブラウザに簡単な完了メッセージを見る（ダッシュボード実装後は
    `web/`の連携ページに戻ってくる想定）。
 
