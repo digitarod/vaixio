@@ -78,12 +78,30 @@ describe("instagram adapter (fixture)", () => {
       .fn()
       .mockResolvedValueOnce(jsonResponse(200, { id: "container_1" })) // media container create
       .mockResolvedValueOnce(jsonResponse(200, { status_code: "FINISHED" })) // status poll
-      .mockResolvedValueOnce(jsonResponse(200, { id: "media_1" })); // publish
+      .mockResolvedValueOnce(jsonResponse(200, { id: "media_1" })) // publish
+      .mockResolvedValueOnce(jsonResponse(200, { id: "media_1", permalink: "https://www.instagram.com/p/abc/" })); // permalink
     vi.stubGlobal("fetch", fetchMock);
 
     const result = await adapter.invoke("instagram.post.create", validArgs, ctx);
-    expect(result).toEqual({ ok: true, data: { media_id: "media_1", account_id: "ig_999" } });
-    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(result).toEqual({ ok: true, data: { media_id: "media_1", account_id: "ig_999", permalink: "https://www.instagram.com/p/abc/" } });
+    expect(fetchMock).toHaveBeenCalledTimes(4);
+  });
+
+  it.each([
+    ["an error response", () => Promise.resolve(jsonResponse(500, {}))],
+    ["a network failure", () => Promise.reject(new Error("timeout"))],
+  ])("still succeeds without a permalink on %s", async (_name, permalinkResponse) => {
+    vi.spyOn(tokenStore, "getOAuthToken").mockResolvedValue(connectedToken);
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse(200, { id: "container_1" }))
+      .mockResolvedValueOnce(jsonResponse(200, { status_code: "FINISHED" }))
+      .mockResolvedValueOnce(jsonResponse(200, { id: "media_1" }))
+      .mockImplementationOnce(permalinkResponse);
+    vi.stubGlobal("fetch", fetchMock);
+
+    const result = await adapter.invoke("instagram.post.create", validArgs, ctx);
+    expect(result).toEqual({ ok: true, data: { media_id: "media_1", account_id: "ig_999", permalink: undefined } });
   });
 
   it("throws (for router taxonomy classification) when Graph API returns an error", async () => {

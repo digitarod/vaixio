@@ -53,7 +53,7 @@
   2. `status_code`が`FINISHED`になるまでポーリング（最大10回×2秒）
   3. `POST /{ig-user-id}/media_publish`
   4. `first_comment`があれば投稿後にコメント追加（失敗しても投稿自体は成功扱い）
-  5. `{media_id, account_id}`を返す
+  5. `{media_id, account_id, permalink?}`を返す（`permalink`は投稿のURL。公開後に問い合わせ、5秒以内に取れなければ省いて成功とする）
 
 ## 既知の制約・スコープ外
 

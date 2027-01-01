@@ -12,6 +12,9 @@ import type { Connector, ConnectorContext, HealthStatus } from "../../core/ports
 const GRAPH_API_BASE = "https://graph.instagram.com/v21.0";
 const CONTAINER_POLL_ATTEMPTS = 10;
 const CONTAINER_POLL_INTERVAL_MS = 2000;
+const PERMALINK_TIMEOUT_MS = 5000;
+
+const PermalinkResponse = z.object({ permalink: z.string().url() });
 
 const PostCreateArgs = z.object({
   caption: z.string().max(2200),
@@ -102,7 +105,8 @@ async function createPost(
     await postComment(mediaId, accessToken, args.first_comment).catch(() => undefined);
   }
 
-  return { ok: true, data: { media_id: mediaId, account_id: igUserId } };
+  const permalink = await fetchPermalink(mediaId, accessToken);
+  return { ok: true, data: { media_id: mediaId, account_id: igUserId, permalink } };
 }
 
 async function createContainer(
@@ -163,6 +167,20 @@ async function waitUntilReady(containerId: string, accessToken: string): Promise
     await new Promise((resolve) => setTimeout(resolve, CONTAINER_POLL_INTERVAL_MS));
   }
   throw Object.assign(new Error("instagram media container did not finish processing in time"), { status: 504 });
+}
+
+/** 投稿のURL。公開は済んでいるので、取れなくても投稿は成功のまま扱う（失敗にすると二重投稿を招く）。 */
+async function fetchPermalink(mediaId: string, accessToken: string): Promise<string | undefined> {
+  try {
+    const url = new URL(`${GRAPH_API_BASE}/${mediaId}`);
+    url.searchParams.set("fields", "permalink");
+    url.searchParams.set("access_token", accessToken);
+    const res = await fetch(url, { signal: AbortSignal.timeout(PERMALINK_TIMEOUT_MS) });
+    if (!res.ok) return undefined;
+    return PermalinkResponse.parse(await res.json()).permalink;
+  } catch {
+    return undefined;
+  }
 }
 
 async function postComment(mediaId: string, accessToken: string, message: string): Promise<void> {
