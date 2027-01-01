@@ -71,6 +71,7 @@ describe("Googleビジネスプロフィール連携の戻り先", () => {
     const res = await get(`${PATH}/callback?code=c&state=${encodeURIComponent(signState("acme", host))}`);
     expect(exchanged?.get("redirect_uri")).toBe(`https://dash.example.com${PATH}/callback`);
     expect(saveOAuthToken).toHaveBeenCalledOnce();
+    expect(saveOAuthToken).toHaveBeenCalledWith(expect.objectContaining({ connectedAt: expect.any(String) }));
     expect(new URL(res.headers.get("location") ?? "").host).toBe(host);
   });
 

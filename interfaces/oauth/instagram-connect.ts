@@ -63,6 +63,7 @@ export function mountInstagramOAuth(app: Express): void {
         accountId: profile.id,
         accountName: profile.username,
         obtainedAt: new Date().toISOString(),
+        connectedAt: new Date().toISOString(),
         expiresAt: new Date(Date.now() + longLived.expires_in * 1000).toISOString(),
       });
 

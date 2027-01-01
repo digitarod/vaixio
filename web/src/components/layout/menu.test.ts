@@ -5,13 +5,13 @@ const labels = (user: Parameters<typeof menuFor>[0]) => menuFor(user).map((g) =>
 const user = { email: "a@example.com", customerSlug: "c" };
 
 describe("menuFor", () => {
-  it("入口→出口→記録の順に並べ、チャットは契約のあるお店だけに出す", () => {
+  it("インプット→アウトプット→記録の順に並べ、チャットは契約のあるお店だけに出す", () => {
     expect(labels({ ...user, lineAvailable: true })).toEqual([
-      ["入口", "投稿", "チャット設定", "API設定"],
-      ["出口", "連携サービス"],
+      ["インプット", "投稿", "チャット設定", "API設定"],
+      ["アウトプット", "連携サービス"],
       ["記録", "実行履歴"],
     ]);
-    expect(labels(user)[0]).toEqual(["入口", "投稿", "API設定"]);
+    expect(labels(user)[0]).toEqual(["インプット", "投稿", "API設定"]);
   });
 
   it("管理者にだけ運営のメニューを足す", () => {

@@ -99,7 +99,14 @@ export function mountDashboardApi(app: Express): void {
       .filter((t) => t.customer === customer?.slug)
       // refresh_tokenを持つ連携(Googleビジネスプロフィール・TikTok)は、短命なアクセストークンを
       // 呼び出しの都度コネクタが自動更新するため、expiresAtは連携の期限ではない(autoRefreshで区別する)
-      .map((t) => ({ platform: t.platform, accountName: t.accountName, expiresAt: t.expiresAt, autoRefresh: Boolean(t.refreshToken) }));
+      .map((t) => ({
+        platform: t.platform,
+        accountId: t.accountId,
+        accountName: t.accountName,
+        connectedAt: t.connectedAt ?? null,
+        expiresAt: t.expiresAt,
+        autoRefresh: Boolean(t.refreshToken),
+      }));
     res.json({ connections: mine });
   });
 

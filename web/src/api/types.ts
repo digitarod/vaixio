@@ -16,7 +16,11 @@ export interface MeResponse {
 
 export interface Connection {
   platform: string;
+  /** 連携先のサービスでのアカウントのID(秘密ではない) */
+  accountId?: string;
   accountName?: string;
+  /** 本人が連携した時刻。記録を始める前の連携では null */
+  connectedAt?: string | null;
   expiresAt: string | null;
   /** trueならアクセストークンはサーバーが自動更新する(expiresAtは連携の期限ではない) */
   autoRefresh?: boolean;

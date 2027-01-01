@@ -44,7 +44,7 @@ TikTok Content Posting APIには次の大きな制約がある。設計はこれ
      `access_token` / `refresh_token` / `open_id` / `expires_in` / `scope` を取得する。
   4. `GET https://open.tiktokapis.com/v2/user/info/?fields=open_id,display_name,avatar_url` で表示名を取得する。
   5. `core/auth-vault/token-store.ts`に保存する:
-     `{platform: "tiktok", customer, accessToken, refreshToken, accountId: open_id, accountName: display_name, obtainedAt, expiresAt}`。
+     `{platform: "tiktok", customer, accessToken, refreshToken, accountId: open_id, accountName: display_name, obtainedAt, connectedAt, expiresAt}`。
   6. 連携時に許可されたスコープが不足していれば（ユーザーが一部を外した場合）、保存せずにエラー画面を出し、再連携を促す。
 - **トークンの寿命はハードコードしない**。TikTokのドキュメントでもアクセストークンの寿命が「24時間」と「2時間」で
   記載が分かれている（リフレッシュトークンも365日／180日）。必ず応答の`expires_in`から`expiresAt`を計算する。

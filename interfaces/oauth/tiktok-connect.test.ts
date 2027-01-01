@@ -99,7 +99,7 @@ describe("tiktok oauth connect", () => {
     expect(form.get("code")).toBe("the-code");
     expect(form.get("redirect_uri")).toBe("https://mcp.example.com/oauth/tiktok/callback");
     expect(save).toHaveBeenCalledWith(
-      expect.objectContaining({ platform: "tiktok", customer: "acme", accessToken: "act.1", refreshToken: "rft.1", accountId: "open-1", accountName: "サロン" }),
+      expect.objectContaining({ platform: "tiktok", customer: "acme", accessToken: "act.1", refreshToken: "rft.1", accountId: "open-1", accountName: "サロン", connectedAt: expect.any(String) }),
     );
   });
 

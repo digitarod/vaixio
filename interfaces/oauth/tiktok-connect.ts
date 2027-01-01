@@ -125,6 +125,7 @@ export async function handleTikTokCallback(query: {
       accountId: tokens.open_id,
       accountName: displayName,
       obtainedAt: new Date().toISOString(),
+      connectedAt: new Date().toISOString(),
       // 寿命はハードコードせず応答のexpires_inから計算する
       expiresAt: new Date(Date.now() + tokens.expires_in * 1000).toISOString(),
     });
