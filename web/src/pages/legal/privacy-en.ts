@@ -15,7 +15,7 @@ export const PRIVACY_EN: LegalDocument = {
         "Post information: the photos and videos you select in the dashboard, the URLs of the videos or images you specify, captions, privacy and interaction settings, commercial content disclosure, and scheduled times.",
         "Activity log: the actions run in the Service (tool name, result, time and duration). Secrets such as tokens and passwords are masked before they are logged.",
         "If you use posting from LINE: the channel secret, channel access token and account name of the LINE Official Account you register; the LINE user ID and display name of each person registered as staff; the photos and captions those staff send; and the results of the posts.",
-        "Messages sent to your LINE Official Account: because of how LINE works, messages from people who are not registered staff also reach our server. We do not store their content or use it for posts.",
+        "Messages sent to your LINE Official Account: because of how LINE works, messages from people who are not registered staff also reach our server. We do not store their content or use it for posts. If you set up forwarding, we pass them on to the services you specify.",
       ],
     },
     {
@@ -43,6 +43,7 @@ export const PRIVACY_EN: LegalDocument = {
       paragraphs: [
         "To publish content as you instruct, we send the necessary information to the connected platform (TikTok, Meta or Google). We use a hosting provider to store data on our behalf. We do not otherwise disclose personal information to third parties unless required by law.",
         "For posting from LINE, we send the necessary information to the LINE service, provided by LY Corporation, in order to deliver confirmation and result messages.",
+        "If you set up forwarding to other services on the LINE settings page, we send the notifications received by your LINE Official Account (including message content and the sender's LINE user ID) to the URLs you specify. Handling at the destination is governed by that service's own terms.",
       ],
     },
     {

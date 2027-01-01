@@ -8,6 +8,7 @@ import { Button } from "../ui/Button";
 import { Card } from "../ui/Card";
 import { Field } from "../ui/Field";
 import { LineKeyGuide } from "./LineKeyGuide";
+import { LineKeysPanel } from "./LineKeysPanel";
 
 interface Props {
   line: LineOverview;
@@ -45,9 +46,9 @@ export function LineConnectionCard({ line, onChange, onReload }: Props) {
     }
   }
 
-  const save = (replaceWebhook: boolean) =>
+  const save = (replaceWebhook: boolean, keepExisting = false) =>
     run(async () => {
-      const next = await connectLine({ channelSecret, accessToken, replaceWebhook });
+      const next = await connectLine({ channelSecret, accessToken, replaceWebhook, keepExisting });
       closeForm();
       onChange(next);
     });
@@ -125,17 +126,18 @@ export function LineConnectionCard({ line, onChange, onReload }: Props) {
             required
             value={accessToken}
             onChange={(e) => setAccessToken(e.target.value)}
-            helperText="暗号化して保存します。保存した後は画面に表示されません。"
+            helperText="暗号化して保存します。保存した後は末尾の4文字だけを表示します。"
           />
           {error && <Alert variant="error">{error}</Alert>}
           {otherWebhook !== null ? (
             <div className="flex flex-col gap-3">
               <Alert variant="warning">
                 このLINEは別のサービスと連携中です（<span className="break-all">{otherWebhook}</span>）。
-                VAIXIOに切り替えると、そのサービスにはメッセージが届かなくなります。
+                LINEの通知はVAIXIOが受け取るように切り替えます。今のサービスも使い続ける場合は、VAIXIOから転送できます。
               </Alert>
               <div className="flex flex-wrap gap-3">
-                <Button type="button" isLoading={busy} onClick={() => void save(true)}>VAIXIOに切り替える</Button>
+                <Button type="button" isLoading={busy} onClick={() => void save(true, true)}>今のサービスにも転送する</Button>
+                <Button type="button" variant="secondary" disabled={busy} onClick={() => void save(true)}>VAIXIOだけにする</Button>
                 <Button type="button" variant="secondary" disabled={busy} onClick={() => setOtherWebhook(null)}>やめる</Button>
               </div>
             </div>
@@ -148,10 +150,14 @@ export function LineConnectionCard({ line, onChange, onReload }: Props) {
         </form>
       ) : (
         <div className="mt-5 flex flex-col gap-4">
+          {line.managedBy === "dashboard" && <LineKeysPanel webhookUrl={line.webhook.url} />}
           {error && <Alert variant="error">{error}</Alert>}
           {confirmingDisconnect ? (
             <>
-              <Alert variant="warning">連携を解除すると、LINEからの投稿が止まり、登録したキーとスタッフの一覧が消えます。</Alert>
+              <Alert variant="warning">連携を解除すると、LINEからの投稿が止まり、登録したキーとスタッフの一覧が消えます。
+                {line.destinations.length > 0 &&
+                  "ほかのサービスへの転送も止まります。使い続けるサービスがある場合は、LINE Developersの「Webhook URL」をそのサービスのURLに変えてください。"}
+              </Alert>
               <div className="flex flex-wrap gap-3">
                 <Button isLoading={busy} onClick={() => void disconnect()}>解除する</Button>
                 <Button variant="secondary" disabled={busy} onClick={() => setConfirmingDisconnect(false)}>やめる</Button>

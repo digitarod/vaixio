@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { describeLineError, fetchLine, type LineOverview } from "../api/line";
 import { PageHeader } from "../components/layout/PageHeader";
 import { LineConnectionCard } from "../components/line/LineConnectionCard";
+import { LineDestinationsCard } from "../components/line/LineDestinationsCard";
 import { LinePostingCard } from "../components/line/LinePostingCard";
 import { LineSendersCard } from "../components/line/LineSendersCard";
 import { Alert } from "../components/ui/Alert";
@@ -44,6 +45,7 @@ export function LinePage() {
           <LineConnectionCard line={line} onChange={setLine} onReload={reload} />
           {editable && <LinePostingCard line={line} onChange={setLine} />}
           {editable && <LineSendersCard line={line} onReload={reload} />}
+          {editable && <LineDestinationsCard line={line} onChange={setLine} onReload={reload} />}
         </div>
       )}
     </section>

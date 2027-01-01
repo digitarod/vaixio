@@ -5,6 +5,9 @@ import { LineCrosspostTarget } from "../../core/domain/schemas.js";
 import type { Router } from "../../core/router/index.js";
 import { log } from "../../core/telemetry/logger.js";
 import { generateTraceId } from "../../core/telemetry/trace.js";
+import { mountLineDestinations } from "./line-destinations.js";
+import { LineSettingsError, type LineSettingsErrorCode } from "./line-errors.js";
+import { mountLineKeys } from "./line-keys.js";
 import * as service from "./line-service.js";
 import { type AuthedRequest, requireAuth } from "./session.js";
 
@@ -17,6 +20,7 @@ const ConnectionBody = z.object({
   channel_secret: Key(200),
   access_token: Key(1000),
   replace_webhook: z.boolean().default(false),
+  keep_existing: z.boolean().default(false),
 });
 const NumericId = z.string().regex(/^[0-9]+$/);
 const SettingsBody = z.object({
@@ -25,13 +29,20 @@ const SettingsBody = z.object({
   confirm: z.boolean(),
 });
 
-const STATUS: Record<service.LineSettingsErrorCode, number> = {
+const STATUS: Record<LineSettingsErrorCode, number> = {
   LINE_TOKEN_INVALID: 400,
   LINE_SECRET_MISMATCH: 400,
   LINE_WEBHOOK_UNREACHABLE: 400,
   INVALID_INPUT: 400,
   LINE_WEBHOOK_IN_USE: 409,
   LINE_NOT_CONNECTED: 409,
+  LINE_PASSWORD_WRONG: 403,
+  LINE_PASSWORD_UNSET: 409,
+  LINE_REVEAL_LIMIT: 429,
+  LINE_FORWARD_URL_INVALID: 400,
+  LINE_FORWARD_LIMIT: 409,
+  LINE_FORWARD_DUPLICATE: 409,
+  LINE_FORWARD_NOT_FOUND: 404,
   NOT_ALLOWED: 403,
   LINE_UNAVAILABLE: 503,
 };
@@ -51,21 +62,23 @@ export function mountDashboardLine(app: Express, router: Router): void {
       let slug: string | undefined;
       try {
         const customer = await findCustomerById(authed.dashboardUser.customerId);
-        if (!customer) throw new service.LineSettingsError("NOT_ALLOWED");
+        if (!customer) throw new LineSettingsError("NOT_ALLOWED");
         slug = customer.slug;
         const allowedTools = (await router.getCatalogFor(customer.slug)).map((e) => e.definition.name);
         const availability = service.availabilityOf(allowedTools);
-        if (requireAvailable && !availability.available) throw new service.LineSettingsError("NOT_ALLOWED");
+        if (requireAvailable && !availability.available) throw new LineSettingsError("NOT_ALLOWED");
         await handler({ customer, availability, allowedTools }, authed, res);
       } catch (err) {
         await sendError(err, res, slug);
       }
     };
 
-  const overview = route(async ({ customer, availability }, _req, res) => {
+  const sendOverview = async ({ customer, availability }: Context, _req: AuthedRequest, res: Response): Promise<void> => {
     res.json(await service.getLineOverview(customer, availability));
-  }, false);
-  app.get("/dashboard-api/line", requireAuth, overview);
+  };
+  app.get("/dashboard-api/line", requireAuth, route(sendOverview, false));
+  mountLineDestinations(app, route, sendOverview);
+  mountLineKeys(app, route);
 
   app.put(
     "/dashboard-api/line/connection",
@@ -76,6 +89,7 @@ export function mountDashboardLine(app: Express, router: Router): void {
         channelSecret: body.channel_secret,
         accessToken: body.access_token,
         replaceWebhook: body.replace_webhook,
+        keepExisting: body.keep_existing,
       });
       res.json(await service.getLineOverview(customer, availability));
     }),
@@ -108,7 +122,7 @@ export function mountDashboardLine(app: Express, router: Router): void {
     "/dashboard-api/line/locations",
     requireAuth,
     route(async ({ customer, allowedTools }, _req, res) => {
-      if (!allowedTools.includes(LOCATION_TOOL)) throw new service.LineSettingsError("NOT_ALLOWED");
+      if (!allowedTools.includes(LOCATION_TOOL)) throw new LineSettingsError("NOT_ALLOWED");
       const result = await router.handleToolCall({
         toolName: LOCATION_TOOL,
         args: {},
@@ -146,12 +160,12 @@ export function mountDashboardLine(app: Express, router: Router): void {
 /** 入力値（キー）をエラー文に含めないよう、どの項目が不正かは返さない。 */
 function parseBody<S extends z.ZodTypeAny>(schema: S, body: unknown): z.output<S> {
   const parsed = schema.safeParse(body);
-  if (!parsed.success) throw new service.LineSettingsError("INVALID_INPUT", "入力内容を確認してください");
+  if (!parsed.success) throw new LineSettingsError("INVALID_INPUT", "入力内容を確認してください");
   return parsed.data;
 }
 
 async function sendError(err: unknown, res: Response, customer?: string): Promise<void> {
-  if (err instanceof service.LineSettingsError) {
+  if (err instanceof LineSettingsError) {
     res.status(STATUS[err.code]).json({ error: err.code, ...(err.message !== err.code ? { message: err.message } : {}) });
     return;
   }

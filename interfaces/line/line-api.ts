@@ -7,7 +7,8 @@ import { z } from "zod";
  */
 const TIMEOUT_MS = 10_000;
 
-const BotInfo = z.object({ displayName: z.string() });
+const BotInfo = z.object({ displayName: z.string(), basicId: z.string().optional() });
+const TokenInfo = z.object({ client_id: z.string() });
 const WebhookEndpoint = z.object({ endpoint: z.string(), active: z.boolean() });
 const WebhookTest = z.object({ success: z.boolean(), statusCode: z.number().optional(), reason: z.string().optional() });
 const Profile = z.object({ displayName: z.string() });
@@ -21,8 +22,10 @@ export class LineApiError extends Error {
   }
 }
 
+const baseUrl = (): string => process.env.LINE_API_BASE_URL || "https://api.line.me";
+
 async function call(token: string, path: string, init: { method?: string; body?: unknown } = {}): Promise<unknown> {
-  const base = process.env.LINE_API_BASE_URL || "https://api.line.me";
+  const base = baseUrl();
   let res: Response;
   try {
     res = await fetch(`${base}/v2/bot${path}`, {
@@ -47,6 +50,29 @@ function parse<T>(schema: z.ZodType<T>, body: unknown, path: string): T {
 
 export async function getBotName(token: string): Promise<string> {
   return parse(BotInfo, await call(token, "/info"), "/info").displayName;
+}
+
+/** LINE公式アカウントのベーシックID（@から始まる）。表示用なので、取得できなければ undefined。 */
+export async function getBasicId(token: string): Promise<string | undefined> {
+  try {
+    return parse(BotInfo, await call(token, "/info"), "/info").basicId;
+  } catch {
+    return undefined;
+  }
+}
+
+/** トークンを発行したチャネルのID。表示用なので、取得できなければ undefined。 */
+export async function getChannelId(token: string): Promise<string | undefined> {
+  try {
+    const res = await fetch(`${baseUrl()}/v2/oauth/verify`, {
+      method: "POST",
+      body: new URLSearchParams({ access_token: token }),
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+    return res.ok ? parse(TokenInfo, await res.json(), "/oauth/verify").client_id : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 /** 設定済みのWebhook URL。未設定なら undefined。 */

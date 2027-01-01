@@ -4,7 +4,7 @@ import type { LineCrosspostTarget } from "../../domain/schemas.js";
 import { getDb } from "../client.js";
 import * as schema from "../schema.js";
 
-const { customers, lineSettings, lineSenders } = schema;
+const { customers, lineDestinations, lineSettings, lineSenders } = schema;
 
 type Db = NodePgDatabase<typeof schema>;
 
@@ -78,6 +78,7 @@ export async function saveLineKeys(
 export async function deleteLineSettings(customerId: string, db: Db = getDb()): Promise<void> {
   await db.transaction(async (tx) => {
     await tx.delete(lineSenders).where(eq(lineSenders.customerId, customerId));
+    await tx.delete(lineDestinations).where(eq(lineDestinations.customerId, customerId));
     await tx.delete(lineSettings).where(eq(lineSettings.customerId, customerId));
   });
 }
@@ -86,6 +87,7 @@ export async function deleteLineSettings(customerId: string, db: Db = getDb()): 
 export async function disconnectLine(customerId: string, db: Db = getDb()): Promise<void> {
   await db.transaction(async (tx) => {
     await tx.delete(lineSenders).where(eq(lineSenders.customerId, customerId));
+    await tx.delete(lineDestinations).where(eq(lineDestinations.customerId, customerId));
     await tx
       .update(lineSettings)
       .set({

@@ -1,13 +1,28 @@
 import { ApiError, request } from "./client";
 import { translateApiError } from "../lib/errorMessages";
 
-/** LINE設定のAPI（specs/dashboard-line-settings.md §5）。キーは送るだけで、サーバーからは返ってこない。 */
+/** LINE設定のAPI（specs/dashboard-line-settings.md §5）。キーの全体が返るのは revealLineKeys だけ。 */
 export type LineTarget = "instagram" | "google_business_profile";
 
 export interface GoogleLocation {
   account_id: string;
   location_id: string;
   name: string;
+}
+
+export type LineEventKind = "message" | "postback" | "friend" | "other";
+
+export interface LineDestinationInput {
+  name: string;
+  url: string;
+  kinds: LineEventKind[];
+  includeStaff: boolean;
+  enabled: boolean;
+}
+
+export interface LineDestination extends LineDestinationInput {
+  id: string;
+  last: { ok: boolean; detail: string; at: string } | null;
 }
 
 export interface LineOverview {
@@ -21,12 +36,15 @@ export interface LineOverview {
   googleLocation: GoogleLocation | null;
   confirm: boolean;
   senders: Array<{ id: string; name: string | null; createdAt: string }>;
+  destinations: LineDestination[];
 }
 
 export interface LineKeysInput {
   channelSecret: string;
   accessToken: string;
   replaceWebhook?: boolean;
+  /** 切り替える前のWebhook URLを転送先に加える */
+  keepExisting?: boolean;
 }
 
 export function fetchLine(): Promise<LineOverview> {
@@ -40,8 +58,32 @@ export function connectLine(input: LineKeysInput): Promise<LineOverview> {
       channel_secret: input.channelSecret,
       access_token: input.accessToken,
       replace_webhook: input.replaceWebhook ?? false,
+      keep_existing: input.keepExisting ?? false,
     }),
   });
+}
+
+export interface LineKeysInfo {
+  customerId: string;
+  basicId: string | null;
+  channelId: string | null;
+  channelSecretHint: string;
+  accessTokenHint: string;
+  canReveal: boolean;
+}
+
+export interface LineKeys {
+  channelSecret: string;
+  accessToken: string;
+}
+
+export function fetchLineKeys(): Promise<LineKeysInfo> {
+  return request("/line/keys");
+}
+
+/** ログインのパスワードを確認できた時だけ、キーの全体が返る（§7）。 */
+export function revealLineKeys(password: string): Promise<LineKeys> {
+  return request("/line/keys/reveal", { method: "POST", body: JSON.stringify({ password }) });
 }
 
 export function disconnectLine(): Promise<void> {
@@ -76,4 +118,37 @@ export function describeLineError(err: unknown): string {
   if (!(err instanceof ApiError)) return "通信エラーが発生しました。もう一度お試しください";
   if (err.code === "INVALID_INPUT" && err.detail?.message) return err.detail.message;
   return translateApiError(err.code);
+}
+
+/** 通知の転送先（specs/line-webhook-forwarding.md §6）。 */
+const destinationBody = (input: LineDestinationInput) =>
+  JSON.stringify({ name: input.name, url: input.url, kinds: input.kinds, include_staff: input.includeStaff, enabled: input.enabled });
+
+export function addDestination(input: LineDestinationInput): Promise<LineOverview> {
+  return request("/line/destinations", { method: "POST", body: destinationBody(input) });
+}
+
+export function updateDestination(id: string, input: LineDestinationInput): Promise<LineOverview> {
+  return request(`/line/destinations/${encodeURIComponent(id)}`, { method: "PUT", body: destinationBody(input) });
+}
+
+export function removeDestination(id: string): Promise<void> {
+  return request(`/line/destinations/${encodeURIComponent(id)}`, { method: "DELETE" });
+}
+
+export function testDestination(id: string): Promise<{ ok: boolean; detail: string }> {
+  return request(`/line/destinations/${encodeURIComponent(id)}/test`, { method: "POST" });
+}
+
+export function describeForwardResult({ ok, detail }: { ok: boolean; detail: string }): string {
+  if (ok) return "届きました";
+  if (detail === "timeout") return "10秒以内に応答がありませんでした";
+  if (detail === "blocked_address") return "このURLには送れません。URLを確認してください";
+  if (detail === "busy") return "転送先の応答が遅く、一部の通知を送れませんでした";
+  if (detail === "http_401" || detail === "http_403") {
+    return "転送先に拒否されました。転送先に登録したチャネルシークレットが、このLINEと同じか確認してください";
+  }
+  if (detail === "http_404") return "転送先が見つかりませんでした。URLを確認してください";
+  if (detail.startsWith("http_")) return `転送先がエラーを返しました（${detail.slice(5)}）`;
+  return "転送先につながりませんでした。URLを確認してください";
 }

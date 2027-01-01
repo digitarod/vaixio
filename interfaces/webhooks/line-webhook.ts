@@ -12,6 +12,7 @@ import { getDisplayName } from "../line/line-api.js";
 import { hashSenderCode, parseRegistration } from "../line/sender-code.js";
 import { type InboundEvent, LineWebhookBody, toInboundEvent, verifyLineSignature } from "./line-events.js";
 import { type FlowDeps, handleInboundEvent } from "./line-flow.js";
+import { createLineForwarder, type LineDelivery } from "./line-forward.js";
 import { NO_TARGETS, REGISTERED } from "./line-messages.js";
 
 /**
@@ -23,11 +24,14 @@ export interface LineWebhookOptions {
   /** テスト用: イベント処理を差し替える。既定は Router 経由の実処理。 */
   handle?: (customer: string, customerId: string, config: LineInboundConfig, event: InboundEvent) => Promise<void>;
   resolveCustomerId?: (slug: string) => Promise<string | undefined>;
+  /** テスト用: 転送を差し替える。 */
+  forward?: (delivery: LineDelivery) => Promise<void>;
 }
 
 export function mountLineWebhook(app: Express, router: Router, options: LineWebhookOptions = {}): void {
   const handle = options.handle ?? defaultHandler(router);
   const resolveCustomerId = options.resolveCustomerId ?? (async (slug: string) => (await findCustomerBySlug(slug))?.id);
+  const forward = options.forward ?? createLineForwarder();
   const queue = new KeyedQueue();
 
   app.post("/webhooks/line/:customer", express.raw({ type: "*/*", limit: "1mb" }), async (req: Request, res: Response) => {
@@ -55,7 +59,8 @@ export function mountLineWebhook(app: Express, router: Router, options: LineWebh
     }
 
     const rawBody = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);
-    if (!verifyLineSignature(rawBody, req.header("x-line-signature"), secret)) {
+    const signature = req.header("x-line-signature");
+    if (!signature || !verifyLineSignature(rawBody, signature, secret)) {
       res.status(401).send("invalid signature");
       return;
     }
@@ -83,6 +88,11 @@ export function mountLineWebhook(app: Express, router: Router, options: LineWebh
     const { inbound, managedBy } = connection;
     const allowed = new Set(connection.allowedSenders);
     const id = customerId;
+    if (managedBy === "dashboard" && events.length > 0) {
+      forward({ customer, customerId: id, channelSecret: secret, rawBody, signature, staff: allowed }).catch((err: unknown) =>
+        logFailure(customer, "line_forward_failed", err, "Postgresの稼働とline_destinationsのマイグレーション適用を確認してください"),
+      );
+    }
     for (const raw of events) {
       const event = toInboundEvent(raw);
       if (!event) continue;

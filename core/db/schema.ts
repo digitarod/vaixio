@@ -166,3 +166,25 @@ export const lineSenders = pgTable(
   },
   (table) => [unique("line_senders_customer_user_unique").on(table.customerId, table.userId)],
 );
+
+/** LINEから届いた通知の転送先（specs/line-webhook-forwarding.md）。届いた内容は保存しない。 */
+export const lineDestinations = pgTable(
+  "line_destinations",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    customerId: uuid("customer_id")
+      .notNull()
+      .references(() => customers.id),
+    name: text("name").notNull(),
+    url: text("url").notNull(),
+    // message | postback | friend | other
+    kinds: jsonb("kinds").notNull(),
+    includeStaff: boolean("include_staff").notNull().default(false),
+    enabled: boolean("enabled").notNull().default(true),
+    lastOk: boolean("last_ok"),
+    lastDetail: text("last_detail"),
+    lastAt: timestamp("last_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [unique("line_destinations_customer_url_unique").on(table.customerId, table.url)],
+);
