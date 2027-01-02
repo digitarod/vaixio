@@ -59,6 +59,7 @@ userId調べ・再起動）を無くし、お客様がダッシュボードの�
 | `PUT /dashboard-api/line/connection` | `{channel_secret, access_token, replace_webhook?, keep_existing?}`。§3。成功時は`GET`と同じ形 |
 | `DELETE /dashboard-api/line/connection` | 連携解除。キーを消し、以後Webhookは404。スタッフの一覧と転送先も消す |
 | `PUT /dashboard-api/line/settings` | `{targets, google_location: {account_id, location_id, name}?, confirm: boolean}` |
+| `PUT /dashboard-api/line/reviews` | 新しい口コミの通知のオン・オフ。`specs/review-reply.md` §6 |
 | `GET /dashboard-api/line/locations` | GBPの店舗一覧（`google_business_profile.location.list`をRouter経由で実行） |
 | `POST /dashboard-api/line/sender-code` | `{code, expiresAt}` |
 | `DELETE /dashboard-api/line/senders/:id` | スタッフを外す |
@@ -81,6 +82,7 @@ userId調べ・再起動）を無くし、お客様がダッシュボードの�
 2. **投稿先**: Instagram / GBPのチェック、GBPの店舗選択、「投稿前にLINEで確認する」（既定オン）。
 3. **写真を送れるスタッフ**: 登録コードの発行、一覧、外す。
 4. **ほかのサービスへの転送**: `specs/line-webhook-forwarding.md`。
+5. **口コミの返信**: `specs/review-reply.md`（契約に含まれるお店だけ）。
 
 ### 7. IDとキーの確認
 

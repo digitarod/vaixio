@@ -29,6 +29,10 @@ export interface LinePostingOptions {
 
 export interface LineSettings extends LineKeys, LinePostingOptions {
   customerId: string;
+  /** 新しい口コミの通知（specs/review-reply.md §2）。null はオフ。 */
+  reviewNotifySince: Date | null;
+  reviewCheckedAt: Date | null;
+  reviewError: string | null;
 }
 
 export interface LineSender {
@@ -47,6 +51,9 @@ function toSettings(row: typeof lineSettings.$inferSelect): LineSettings {
     targets: row.targets as LineCrosspostTarget[],
     googleLocation: row.googleLocation as LineGoogleLocation | null,
     confirm: row.confirm,
+    reviewNotifySince: row.reviewNotifySince,
+    reviewCheckedAt: row.reviewCheckedAt,
+    reviewError: row.reviewError,
   };
 }
 
@@ -96,6 +103,9 @@ export async function disconnectLine(customerId: string, db: Db = getDb()): Prom
         botName: null,
         senderCodeHash: null,
         senderCodeExpiresAt: null,
+        reviewNotifySince: null,
+        reviewCheckedAt: null,
+        reviewError: null,
         updatedAt: new Date(),
       })
       .where(eq(lineSettings.customerId, customerId));

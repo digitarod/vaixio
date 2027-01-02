@@ -5,6 +5,7 @@ import { PageHeader } from "../components/layout/PageHeader";
 import { LineConnectionCard } from "../components/line/LineConnectionCard";
 import { LineDestinationsCard } from "../components/line/LineDestinationsCard";
 import { LinePostingCard } from "../components/line/LinePostingCard";
+import { LineReviewsCard } from "../components/line/LineReviewsCard";
 import { LineSendersCard } from "../components/line/LineSendersCard";
 import { Alert } from "../components/ui/Alert";
 import { Spinner } from "../components/ui/Spinner";
@@ -48,6 +49,7 @@ export function LinePage() {
           {editable && <LinePostingCard line={line} onChange={setLine} />}
           {editable && <LineSendersCard line={line} onReload={reload} />}
           {editable && <LineDestinationsCard line={line} onChange={setLine} onReload={reload} />}
+          {editable && line.reviews.available && <LineReviewsCard line={line} onChange={setLine} />}
         </div>
       )}
     </section>

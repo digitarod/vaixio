@@ -44,6 +44,7 @@
 | `tiktok` | TikTokへの投稿 |
 | `line` | LINEで送った写真の投稿（`instagram` か `google_business_profile` も必要） |
 | `schedule` | 予約投稿 |
+| `review_reply` | 口コミをLINEで受け取り、AIの案で返信（`line` と `google_business_profile` も必要） |
 
 1つ以上選ぶ。自己診断ツール（`vaixio.health` など）は選べない。
 

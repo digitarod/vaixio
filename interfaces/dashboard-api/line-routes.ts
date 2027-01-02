@@ -8,6 +8,7 @@ import { generateTraceId } from "../../core/telemetry/trace.js";
 import { mountLineDestinations } from "./line-destinations.js";
 import { LineSettingsError, type LineSettingsErrorCode } from "./line-errors.js";
 import { mountLineKeys } from "./line-keys.js";
+import { setReviewNotice } from "./line-reviews.js";
 import * as service from "./line-service.js";
 import { type AuthedRequest, requireAuth } from "./session.js";
 
@@ -114,6 +115,16 @@ export function mountDashboardLine(app: Express, router: Router): void {
         { targets: body.targets, googleLocation: body.google_location ?? null, confirm: body.confirm },
         availability,
       );
+      res.json(await service.getLineOverview(customer, availability));
+    }),
+  );
+
+  app.put(
+    "/dashboard-api/line/reviews",
+    requireAuth,
+    route(async ({ customer, availability }, req, res) => {
+      const { enabled } = parseBody(z.object({ enabled: z.boolean() }), req.body);
+      await setReviewNotice(customer, enabled, availability);
       res.json(await service.getLineOverview(customer, availability));
     }),
   );

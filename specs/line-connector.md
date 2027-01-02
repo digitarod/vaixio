@@ -50,6 +50,8 @@ VAIXIO基盤に載せ替える最初の一歩として、AIエージェント（
 画像メッセージをContent APIで取得して一時公開URL化する。`line.message.reply`（destructive: true）は
 reply tokenでの返信（クイックリプライ付き）。
 
+`line.message.send`と`line.message.reply`は、トークに残るボタン（`buttons`、4つまで）も付けられる（`specs/review-reply.md` §5）。
+
 ## 既知の制約・スコープ外
 
 - 汎用のWebhook受信（チャットボット機能）は今回のスコープ外。ただし「スタッフが送った写真を

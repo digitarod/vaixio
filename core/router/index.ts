@@ -20,6 +20,11 @@ export interface HandleToolCallOptions {
   traceId: string;
   /** vaixio.replay から強制的に dry-run させるための注入。通常呼び出しでは未指定。 */
   forceDryRun?: boolean;
+  /**
+   * 人の操作ではない定期的な確認。ダッシュボードの実行履歴に載せず、失敗をサーキットブレーカーに数えない
+   * （1つのお店の連携切れで、ほかのお店の呼び出しまで止めないため）。監査ログのファイルには残る。
+   */
+  background?: boolean;
 }
 
 /**
@@ -127,10 +132,10 @@ export class Router {
     try {
       const result = await entry.invoke(args, { traceId, customer, dryRun });
       if (result.ok) breaker.recordSuccess();
-      else breaker.recordFailure();
+      else if (!opts.background) breaker.recordFailure();
       return this.finish(opts, start, result, dryRun);
     } catch (err) {
-      breaker.recordFailure();
+      if (!opts.background) breaker.recordFailure();
       const error = classifyError(err, { platform: entry.platform });
       return this.finish(opts, start, { ok: false, error }, dryRun);
     }
@@ -179,7 +184,8 @@ export class Router {
       error_code: result.ok ? null : result.error.code,
     });
 
-    flightRecorder.record({
+    // 定期的な確認の成功は、失敗を調べるための記録を押し流さないよう残さない
+    if (!opts.background || !result.ok) flightRecorder.record({
       traceId,
       customer,
       tool: toolName,
@@ -193,16 +199,17 @@ export class Router {
 
     const config = await loadCustomerConfig(customer);
     if (config?.audit) {
-      await recordAudit({
+      const entry = {
         ts: new Date().toISOString(),
         customer,
         trace_id: traceId,
         tool: toolName,
         args_digest: digestArgs(args),
-        result: result.ok ? "ok" : "error",
+        result: result.ok ? ("ok" as const) : ("error" as const),
         latency_ms,
         dry_run: dryRun,
-      });
+      };
+      await recordAudit(entry, { project: !opts.background });
     }
 
     return result;

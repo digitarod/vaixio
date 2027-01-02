@@ -10,6 +10,7 @@ import { log } from "../../core/telemetry/logger.js";
 import { generateTraceId } from "../../core/telemetry/trace.js";
 import { getDisplayName } from "../line/line-api.js";
 import { hashSenderCode, parseRegistration } from "../line/sender-code.js";
+import { handleReviewEvent } from "../reviews/review-flow.js";
 import { type InboundEvent, LineWebhookBody, toInboundEvent, verifyLineSignature } from "./line-events.js";
 import { type FlowDeps, handleInboundEvent } from "./line-flow.js";
 import { createLineForwarder, type LineDelivery } from "./line-forward.js";
@@ -104,6 +105,8 @@ export function mountLineWebhook(app: Express, router: Router, options: LineWebh
               // お店のお客様かもしれないので、送信者のIDは残さない（privacy-ja.ts §1）
               await log({ trace_id: "line_webhook", customer, phase: "line_webhook_sender_not_allowed" });
             }
+          } else if (managedBy === "dashboard" && (await handleReviewEvent(router, customer, id, event))) {
+            return;
           } else if (inbound) {
             await handle(customer, id, inbound, event);
           } else if (event.kind === "image") {
