@@ -68,7 +68,7 @@ runIfDb("AIの自動応答（specs/line-ai-answer.md）", () => {
   beforeEach(async () => {
     allowed = TOOLS;
     customer = await upsertCustomer(`test-answer-${Date.now()}-${n++}`);
-    await saveLineKeys(customer.id, { channelSecretEnc: "x", accessTokenEnc: "x", botName: "b" });
+    await saveLineKeys(customer.id, { channelSecretEnc: "x", channelId: "1", accessTokenEnc: null, botName: "b" });
     await upsertLineSender(customer.id, "staff1", "一郎");
     await save(true);
     now = new Date("2027-01-08T00:00:00Z");

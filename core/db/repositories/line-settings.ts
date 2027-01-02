@@ -14,9 +14,13 @@ export interface LineGoogleLocation {
   name: string;
 }
 
-/** 暗号化済みのキーの組。連携解除中は null。 */
+/**
+ * 暗号化済みのキーの組。連携解除中は null。連携しているかどうかは channelSecretEnc の有無で決める。
+ * channelId があればトークンは自動で発行し、無ければ保存した長期トークン（accessTokenEnc）を使う。
+ */
 export interface LineKeys {
   channelSecretEnc: string | null;
+  channelId: string | null;
   accessTokenEnc: string | null;
   botName: string | null;
 }
@@ -46,6 +50,7 @@ function toSettings(row: typeof lineSettings.$inferSelect): LineSettings {
   return {
     customerId: row.customerId,
     channelSecretEnc: row.channelSecretEnc,
+    channelId: row.channelId,
     accessTokenEnc: row.accessTokenEnc,
     botName: row.botName,
     targets: row.targets as LineCrosspostTarget[],
@@ -99,6 +104,7 @@ export async function disconnectLine(customerId: string, db: Db = getDb()): Prom
       .update(lineSettings)
       .set({
         channelSecretEnc: null,
+        channelId: null,
         accessTokenEnc: null,
         botName: null,
         senderCodeHash: null,

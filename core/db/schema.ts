@@ -154,6 +154,9 @@ export const lineSettings = pgTable("line_settings", {
     .primaryKey()
     .references(() => customers.id),
   channelSecretEnc: text("channel_secret_enc"),
+  // トークンを自動で発行する方式（specs/line-easy-connect.md）のチャネルID。以前の長期トークンの方式では空。
+  channelId: text("channel_id"),
+  // 以前の方式で登録した長期トークン。自動で発行する方式では空。
   accessTokenEnc: text("access_token_enc"),
   botName: text("bot_name"),
   targets: jsonb("targets").notNull().default([]),

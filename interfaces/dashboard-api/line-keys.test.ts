@@ -8,10 +8,13 @@ const SECRET = "0123456789abcdef-secret-WXYZ";
 const TOKEN = "long-lived-access-token-/9Z=";
 const PASSWORD = "hunter2hunter2";
 
-const state = vi.hoisted(() => ({ managedBy: "dashboard", passwordHash: null as string | null, logs: [] as Array<{ phase: string; message?: string }>, logFails: false }));
+const state = vi.hoisted(() => ({ managedBy: "dashboard", channelId: undefined as string | undefined, tokenFails: false, passwordHash: null as string | null, logs: [] as Array<{ phase: string; message?: string }>, logFails: false }));
 vi.mock("../../core/registry/line-connection.js", () => ({
-  loadLineConnection: async () => (state.managedBy === "none" ? undefined : { managedBy: state.managedBy, allowedSenders: [], channelSecret: () => SECRET }),
-  resolveLineAccessToken: async () => TOKEN,
+  loadLineConnection: async () => (state.managedBy === "none" ? undefined : { managedBy: state.managedBy, channelId: state.channelId, allowedSenders: [], channelSecret: () => SECRET }),
+  resolveLineAccessToken: async () => {
+    if (state.tokenFails) throw new Error("token");
+    return TOKEN;
+  },
 }));
 vi.mock("../../core/db/repositories/customers.js", () => ({ findCustomerById: async (id: string) => ({ id, slug: "c-test" }) }));
 vi.mock("./auth-service.js", () => ({
@@ -46,7 +49,7 @@ describe("LINEのIDとキーの確認", () => {
   const reveal = (password: string, session?: string) => call("POST", "/reveal", { password }, session);
 
   beforeEach(async () => {
-    Object.assign(state, { managedBy: "dashboard", passwordHash: await hashPassword(PASSWORD), logs: [], logFails: false });
+    Object.assign(state, { managedBy: "dashboard", channelId: undefined, tokenFails: false, passwordHash: await hashPassword(PASSWORD), logs: [], logFails: false });
     allowedTools = ["line.content.save", "line.message.reply", "line.message.send"];
     lineDown = false;
     vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
@@ -97,6 +100,14 @@ describe("LINEのIDとキーの確認", () => {
       ["line_keys_reveal_refused", "dashboard_user=u1"],
       ["line_keys_revealed", "dashboard_user=u1"],
     ]);
+  });
+
+  it("トークンを自動で発行するお店では、保存したIDを出し、トークンは出さない", async () => {
+    state.channelId = "1650000000";
+    expect(JSON.parse((await call("GET", "")).text)).toMatchObject({ basicId: "@123abcde", channelId: "1650000000", channelSecretHint: "WXYZ", accessTokenHint: null });
+    state.tokenFails = true; // LINE側で発行できなくても、確認と表示はできる
+    expect(JSON.parse((await call("GET", "")).text)).toMatchObject({ basicId: null, channelId: "1650000000", channelSecretHint: "WXYZ" });
+    expect(JSON.parse((await reveal(PASSWORD)).text)).toEqual({ channelSecret: SECRET, accessToken: null });
   });
 
   it("5回失敗すると正しいパスワードでも止め、ほかの人は止めない", async () => {

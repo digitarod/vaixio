@@ -207,7 +207,7 @@ export async function listReviewShops(db: Db = getDb()): Promise<ReviewShop[]> {
     })
     .from(lineSettings)
     .innerJoin(customers, eq(lineSettings.customerId, customers.id))
-    .where(and(isNotNull(lineSettings.reviewNotifySince), isNotNull(lineSettings.accessTokenEnc), isNotNull(lineSettings.googleLocation)));
+    .where(and(isNotNull(lineSettings.reviewNotifySince), isNotNull(lineSettings.channelSecretEnc), isNotNull(lineSettings.googleLocation)));
   return rows.flatMap((r) => (r.since && r.location ? [{ ...r, since: r.since, location: r.location as LineGoogleLocation }] : []));
 }
 

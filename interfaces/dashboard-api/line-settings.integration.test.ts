@@ -5,7 +5,7 @@ import { eq } from "drizzle-orm";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { closeDb, getDb } from "../../core/db/client.js";
 import { type CustomerRecord, upsertCustomer } from "../../core/db/repositories/customers.js";
-import { findLineSettings, listLineSenders, redeemLineSenderCode, setLineSenderCode } from "../../core/db/repositories/line-settings.js";
+import { findLineSettings, listLineSenders, redeemLineSenderCode, saveLineKeys, setLineSenderCode } from "../../core/db/repositories/line-settings.js";
 import { lineSettings } from "../../core/db/schema.js";
 import type { CustomerConfig } from "../../core/domain/schemas.js";
 import type { Router } from "../../core/router/index.js";
@@ -21,10 +21,11 @@ vi.mock("./auth-service.js", () => ({
 
 const { mountDashboardLine } = await import("./line-routes.js");
 const { mountLineWebhook } = await import("../webhooks/line-webhook.js");
-const { resolveLineAccessToken } = await import("../../core/registry/line-connection.js");
+const { resolveLineAccessToken, sealLineSecret } = await import("../../core/registry/line-connection.js");
 
 const SECRET = "real-channel-secret";
 const TOKEN = "real-access-token";
+const CHANNEL_ID = "1650000000";
 const LINE_TOOLS = ["line.content.save", "line.message.reply", "line.message.send", "instagram.post.create"];
 const GBP_TOOLS = ["google_business_profile.post.create", "google_business_profile.photo.add"];
 
@@ -59,12 +60,17 @@ runIfDb("dashboard LINE settings", () => {
     return { status: res.status, body: text ? JSON.parse(text) : undefined };
   };
   const connect = (over: Record<string, unknown> = {}) =>
-    api("PUT", "/connection", { channel_secret: SECRET, access_token: TOKEN, ...over });
+    api("PUT", "/connection", { channel_id: CHANNEL_ID, channel_secret: SECRET, ...over });
 
   /** LINE側の動き: トークンを確認し、接続テストでは「本物のシークレット」で署名した空イベントを実際に送る。 */
   async function fakeLine(input: string | URL | Request, init?: RequestInit): Promise<Response> {
     const url = String(input);
     const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
+    if (url === "https://api.line.me/oauth2/v3/token") {
+      const sent = new URLSearchParams(String(init?.body));
+      const ok = sent.get("client_id") === CHANNEL_ID && sent.get("client_secret") === SECRET;
+      return ok ? json({ token_type: "Bearer", access_token: TOKEN, expires_in: 900 }) : json({ error: "invalid_client" }, 400);
+    }
     if (!url.startsWith("https://api.line.me/v2/bot")) throw new Error(`unexpected fetch: ${url}`);
     if (new Headers(init?.headers).get("authorization") !== `Bearer ${TOKEN}`) return json({ message: "Authentication failed" }, 401);
     const path = url.slice("https://api.line.me/v2/bot".length);
@@ -144,17 +150,20 @@ runIfDb("dashboard LINE settings", () => {
     const { status, body } = await connect({ channel_secret: ` ${SECRET}\n` });
     expect(status).toBe(200);
     const url = `https://vaixio.example.com/webhooks/line/${customer.slug}`;
-    expect(body).toMatchObject({ connected: true, managedBy: "dashboard", botName: "テスト店", webhook: { url, status: "active" }, availableTargets: ["instagram"], targets: [], senders: [] });
+    expect(body).toMatchObject({ connected: true, managedBy: "dashboard", tokenMode: "auto", botName: "テスト店", webhook: { url, status: "active" }, availableTargets: ["instagram"], targets: [], senders: [] });
     expect(lineWebhook?.endpoint).toBe(url);
     const [row] = await getDb().select().from(lineSettings).where(eq(lineSettings.customerId, customer.id));
     expect(JSON.stringify(row)).not.toContain(TOKEN);
+    expect(row).toMatchObject({ channelId: CHANNEL_ID, accessTokenEnc: null });
     expect(JSON.stringify(row)).not.toContain(SECRET);
     expect(await resolveLineAccessToken(customer.slug)).toBe(TOKEN);
   });
 
-  it("reports a wrong token or secret and leaves nothing behind", async () => {
-    expect((await connect({ access_token: "wrong" })).body.error).toBe("LINE_TOKEN_INVALID");
-    expect((await connect({ channel_secret: "wrong" })).body.error).toBe("LINE_SECRET_MISMATCH");
+  it("reports a wrong channel id or secret and leaves nothing behind", async () => {
+    expect((await connect({ channel_id: "999" })).body.error).toBe("LINE_KEYS_INVALID");
+    expect((await connect({ channel_secret: "wrong" })).body.error).toBe("LINE_KEYS_INVALID");
+    expect((await connect({ channel_id: "@shop" })).body.error).toBe("INVALID_INPUT");
+    expect((await connect({ channel_id: undefined, access_token: TOKEN })).body.error).toBe("INVALID_INPUT");
     expect((await connect({ channel_secret: "has space" })).body.error).toBe("INVALID_INPUT");
     failEndpointUpdate = true;
     expect((await connect()).body.error).toBe("LINE_UNAVAILABLE");
@@ -164,8 +173,24 @@ runIfDb("dashboard LINE settings", () => {
 
   it("keeps the working keys when a later change fails", async () => {
     await connect();
-    expect((await connect({ channel_secret: "wrong" })).body.error).toBe("LINE_SECRET_MISMATCH");
+    expect((await connect({ channel_secret: "wrong" })).body.error).toBe("LINE_KEYS_INVALID");
     expect((await deliver('{"events":[]}')).status).toBe(200);
+  });
+
+  it("keeps shops on a stored long-lived token working, and drops it when they re-register", async () => {
+    await saveLineKeys(customer.id, {
+      channelSecretEnc: sealLineSecret(customer.id, "channel_secret", SECRET),
+      channelId: null,
+      accessTokenEnc: sealLineSecret(customer.id, "access_token", TOKEN),
+      botName: "テスト店",
+    });
+    expect((await api("GET", "")).body).toMatchObject({ connected: true, tokenMode: "manual" });
+    expect(await resolveLineAccessToken(customer.slug)).toBe(TOKEN);
+    expect((await deliver('{"events":[]}')).status).toBe(200);
+    expect((await connect({ channel_secret: "wrong" })).status).toBe(400);
+    expect((await findLineSettings(customer.slug))?.accessTokenEnc).not.toBeNull();
+    expect((await connect()).body.tokenMode).toBe("auto");
+    expect((await findLineSettings(customer.slug))?.accessTokenEnc).toBeNull();
   });
 
   it("asks before replacing another webhook, and keeps our own on another domain", async () => {
@@ -185,7 +210,7 @@ runIfDb("dashboard LINE settings", () => {
   it("takes over config.yaml settings once, and never falls back to them after disconnecting", async () => {
     configs[customer.slug].line_inbound = { allowed_senders: ["Uold"], targets: ["instagram"], confirm: "none" };
     expect((await api("GET", "")).body).toMatchObject({ managedBy: "config", senders: [], targets: ["instagram"], confirm: false });
-    expect((await connect({ channel_secret: "wrong" })).body.error).toBe("LINE_SECRET_MISMATCH");
+    expect((await connect({ channel_secret: "wrong" })).body.error).toBe("LINE_KEYS_INVALID");
     expect((await api("GET", "")).body.managedBy).toBe("config");
 
     const { body } = await connect();
@@ -213,7 +238,7 @@ runIfDb("dashboard LINE settings", () => {
 
   it("turns review notices on only with a Google shop and the contract (specs/review-reply.md §6)", async () => {
     allowedTools = [...LINE_TOOLS, ...GBP_TOOLS, "google_business_profile.review.list", "google_business_profile.review.reply", "ai_writer.review_reply.suggest"];
-    await api("PUT", "/connection", { channel_secret: SECRET, access_token: TOKEN });
+    await api("PUT", "/connection", { channel_id: CHANNEL_ID, channel_secret: SECRET });
     expect((await api("PUT", "/reviews", { enabled: true })).body.error).toBe("INVALID_INPUT");
     const google_location = { account_id: "1", location_id: "2", name: "本店" };
     await api("PUT", "/settings", { targets: ["google_business_profile"], google_location, confirm: true });

@@ -66,8 +66,11 @@ export function LineKeysPanel({ webhookUrl }: { webhookUrl: string }) {
         <CopyRow label="VAIXIOの顧客ID" value={info.customerId} />
         <CopyRow label="VAIXIOのWebhook URL" value={webhookUrl} />
         <CopyRow label="チャネルシークレット" value={keys?.channelSecret ?? masked(info.channelSecretHint)} copyable={keys !== null} />
-        <CopyRow label="チャネルアクセストークン（長期）" value={keys?.accessToken ?? masked(info.accessTokenHint)} copyable={keys !== null} />
+        {info.accessTokenHint !== null && (
+          <CopyRow label="チャネルアクセストークン（長期）" value={keys?.accessToken ?? masked(info.accessTokenHint)} copyable={keys !== null} />
+        )}
       </dl>
+      {info.accessTokenHint === null && <p className="text-xs leading-5 text-[#7c7683]">アクセストークンは、VAIXIOが自動で発行しています。</p>}
       {keys ? (
         <div className="flex flex-wrap items-center gap-3">
           <Button variant="secondary" onClick={() => setKeys(null)}>キーを隠す</Button>
@@ -75,7 +78,7 @@ export function LineKeysPanel({ webhookUrl }: { webhookUrl: string }) {
         </div>
       ) : !info.canReveal ? (
         <p className="text-xs leading-5 text-[#7c7683]">
-          Googleでログインしているアカウントでは、キーの末尾だけを表示します。全体はLINE Developersの画面で確認してください。
+          Googleでログインしているアカウントでは、キーの末尾だけを表示します。全体はLINE Official Account Managerの「設定」→「Messaging API」で確認してください。
         </p>
       ) : asking ? (
         <form onSubmit={reveal} className="flex flex-col gap-3">

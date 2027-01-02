@@ -30,6 +30,8 @@ export interface LineOverview {
   availableTargets: LineTarget[];
   connected: boolean;
   managedBy: "dashboard" | "config" | "none";
+  /** auto: トークンをVAIXIOが発行する。manual: 以前に登録した長期トークンを使っている */
+  tokenMode: "auto" | "manual" | null;
   botName: string | null;
   webhook: { url: string; status: "active" | "inactive" | "other_url" | "unknown" };
   targets: LineTarget[];
@@ -42,8 +44,8 @@ export interface LineOverview {
 }
 
 export interface LineKeysInput {
+  channelId: string;
   channelSecret: string;
-  accessToken: string;
   replaceWebhook?: boolean;
   /** 切り替える前のWebhook URLを転送先に加える */
   keepExisting?: boolean;
@@ -57,8 +59,8 @@ export function connectLine(input: LineKeysInput): Promise<LineOverview> {
   return request("/line/connection", {
     method: "PUT",
     body: JSON.stringify({
+      channel_id: input.channelId,
       channel_secret: input.channelSecret,
-      access_token: input.accessToken,
       replace_webhook: input.replaceWebhook ?? false,
       keep_existing: input.keepExisting ?? false,
     }),
@@ -70,13 +72,14 @@ export interface LineKeysInfo {
   basicId: string | null;
   channelId: string | null;
   channelSecretHint: string;
-  accessTokenHint: string;
+  /** トークンを自動で発行している時は null */
+  accessTokenHint: string | null;
   canReveal: boolean;
 }
 
 export interface LineKeys {
   channelSecret: string;
-  accessToken: string;
+  accessToken: string | null;
 }
 
 export function fetchLineKeys(): Promise<LineKeysInfo> {
