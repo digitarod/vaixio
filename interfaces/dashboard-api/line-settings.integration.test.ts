@@ -114,6 +114,7 @@ runIfDb("dashboard LINE settings", () => {
     process.env.VAIXIO_PUBLIC_BASE_URL = "https://vaixio.example.com";
     process.env.VAIXIO_ALLOWED_HOSTS = "vaixio.example.com,old.example.com";
     delete process.env.LINE_API_BASE_URL;
+    delete process.env.LINE_WEBHOOK_BASE_URL;
     const slug = `test-line-${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
     customer = await upsertCustomer(slug);
     sessionCustomerId = customer.id;
@@ -205,6 +206,17 @@ runIfDb("dashboard LINE settings", () => {
     lineWebhook = { endpoint: own, active: false };
     expect((await connect()).body.webhook.status).toBe("inactive");
     expect(lineWebhook.endpoint).toBe(own);
+  });
+
+  it("uses LINE_WEBHOOK_BASE_URL for the webhook only, and keeps the old domain working", async () => {
+    await connect();
+    process.env.VAIXIO_ALLOWED_HOSTS = "vaixio.example.com,line.example.com";
+    process.env.LINE_WEBHOOK_BASE_URL = "https://line.example.com";
+    const url = `https://line.example.com/webhooks/line/${customer.slug}`;
+    expect((await api("GET", "")).body.webhook).toEqual({ url, status: "active" });
+    lineWebhook = undefined;
+    expect((await connect()).body.webhook).toEqual({ url, status: "active" });
+    expect(lineWebhook).toMatchObject({ endpoint: url });
   });
 
   it("takes over config.yaml settings once, and never falls back to them after disconnecting", async () => {

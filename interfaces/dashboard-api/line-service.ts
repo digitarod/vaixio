@@ -32,8 +32,9 @@ export function availabilityOf(allowedTools: string[]): Availability {
   return { available, availableTargets: available ? targets.filter((t) => has(TARGET_TOOLS[t])) : [], reviews: available && reviewsAvailable(allowedTools) };
 }
 
+/** LINEに登録するWebhook URL。ほかのサービスのリダイレクトURIと別のドメインにしたい時は LINE_WEBHOOK_BASE_URL で変える。 */
 export function webhookUrlOf(slug: string): string {
-  const base = process.env.VAIXIO_PUBLIC_BASE_URL;
+  const base = process.env.LINE_WEBHOOK_BASE_URL || process.env.VAIXIO_PUBLIC_BASE_URL;
   if (!base) throw new LineSettingsError("LINE_UNAVAILABLE", "VAIXIO_PUBLIC_BASE_URL が未設定です");
   return new URL(`/webhooks/line/${encodeURIComponent(slug)}`, base).toString();
 }
