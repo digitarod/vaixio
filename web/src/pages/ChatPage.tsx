@@ -66,6 +66,17 @@ export function ChatPage() {
               </Card>
             </li>
           )}
+          {user?.answerAvailable && (
+            <li>
+              <Card>
+                <h2 className="text-base font-semibold text-[#28232e]">AIの自動応答</h2>
+                <p className="mt-3 text-sm leading-6 text-[#7c7683]">お客様がLINEで質問すると、お店の資料をもとにAIが答えます。</p>
+                <Link to="/ai-answer" className="mt-5 inline-flex rounded-xl border border-[#dedbe4] bg-white px-4 py-2.5 text-sm font-medium text-[#5d5765] hover:border-[#c9c3d4] hover:bg-[#f9f8fb]">
+                  自動応答を設定する
+                </Link>
+              </Card>
+            </li>
+          )}
         </ul>
       )}
     </section>

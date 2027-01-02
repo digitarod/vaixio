@@ -3,6 +3,7 @@ import { AuthProvider } from "./auth/AuthContext";
 import { AdminRoute, ProtectedRoute, RedirectIfAuthenticated } from "./auth/ProtectedRoute";
 import { DashboardLayout } from "./components/layout/DashboardLayout";
 import { AdminPage } from "./pages/AdminPage";
+import { AnswerPage } from "./pages/AnswerPage";
 import { ApiSettingsPage } from "./pages/ApiSettingsPage";
 import { AuditPage } from "./pages/AuditPage";
 import { ChatPage } from "./pages/ChatPage";
@@ -46,6 +47,7 @@ export function App() {
             <Route path="api-settings" element={<ApiSettingsPage />} />
             <Route path="line" element={<LinePage />} />
             <Route path="reservation" element={<ReservationPage />} />
+            <Route path="ai-answer" element={<AnswerPage />} />
             <Route element={<AdminRoute />}>
               <Route path="admin" element={<AdminPage />} />
             </Route>

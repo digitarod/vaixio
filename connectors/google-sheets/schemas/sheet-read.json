@@ -1,0 +1,8 @@
+{
+  "type": "object",
+  "properties": {
+    "url": { "type": "string", "minLength": 1, "maxLength": 500, "description": "スプレッドシートの共有リンク" }
+  },
+  "required": ["url"],
+  "additionalProperties": false
+}

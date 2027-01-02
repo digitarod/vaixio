@@ -16,6 +16,7 @@ const FEATURE_TOOLS: Record<CustomerFeature, readonly string[]> = {
   review_reply: ["ai_writer.review_reply.suggest"],
   reservation: ["google_calendar.freebusy.query", "google_calendar.event.create", "google_calendar.event.delete"],
   notion: ["notion.source.list", "notion.source.get", "notion.row.query", "notion.row.save"],
+  ai_answer: ["ai_writer.answer.suggest", "google_sheets.sheet.read"],
   schedule: ["vaixio.post.schedule", "vaixio.post.schedule.list", "vaixio.post.schedule.cancel"],
 };
 

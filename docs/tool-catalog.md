@@ -48,6 +48,76 @@ Googleの口コミへの返信の案をAIで作る。今の案と直しの依頼
 }
 ```
 
+### `ai_writer.answer.suggest`
+
+お店の資料だけをもとに、LINEに届いた質問への答えをAIで作る。AIの自動応答だけで使う
+
+- destructive: false
+- inputSchema:
+```json
+{
+  "type": "object",
+  "properties": {
+    "question": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1000,
+      "description": "お客様から届いた文章"
+    },
+    "knowledge": {
+      "type": "string",
+      "maxLength": 31000,
+      "description": "お店の資料の全文"
+    },
+    "history": {
+      "type": "array",
+      "maxItems": 3,
+      "description": "直前のやり取り（古い順）",
+      "items": {
+        "type": "object",
+        "properties": {
+          "question": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "answer": {
+            "type": "string",
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "question",
+          "answer"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "shop_name": {
+      "type": "string",
+      "maxLength": 200,
+      "description": "店名"
+    },
+    "tone": {
+      "enum": [
+        "polite",
+        "friendly"
+      ],
+      "description": "文章の雰囲気"
+    },
+    "now": {
+      "type": "string",
+      "maxLength": 40,
+      "description": "今の日時と曜日（日本時間）"
+    }
+  },
+  "required": [
+    "question",
+    "knowledge"
+  ],
+  "additionalProperties": false
+}
+```
+
 ## facebook_page
 
 ### `facebook_page.post.create`
@@ -373,6 +443,32 @@ VAIXIOが作った「VAIXIO予約」カレンダーに予約を登録する。LI
   },
   "required": [
     "event_id"
+  ],
+  "additionalProperties": false
+}
+```
+
+## google_sheets
+
+### `google_sheets.sheet.read`
+
+「リンクを知っている全員が閲覧できる」スプレッドシートの、リンクで開いているシートを読む。AIの自動応答の資料だけで使う
+
+- destructive: false
+- inputSchema:
+```json
+{
+  "type": "object",
+  "properties": {
+    "url": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500,
+      "description": "スプレッドシートの共有リンク"
+    }
+  },
+  "required": [
+    "url"
   ],
   "additionalProperties": false
 }

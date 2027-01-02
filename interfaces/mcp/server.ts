@@ -7,6 +7,7 @@ import { mountDashboardAdmin } from "../dashboard-api/admin-routes.js";
 import { mountDashboardApiTokens } from "../dashboard-api/api-token-routes.js";
 import { mountDashboardApi } from "../dashboard-api/mount.js";
 import { mountDashboardLine } from "../dashboard-api/line-routes.js";
+import { mountDashboardAnswer } from "../dashboard-api/answer-routes.js";
 import { mountDashboardReservation } from "../dashboard-api/reservation-routes.js";
 import { mountDashboardPhotos } from "../dashboard-api/photo-routes.js";
 import { mountDashboardVideos } from "../dashboard-api/video-routes.js";
@@ -22,6 +23,7 @@ import { mountFacebookPageOAuth } from "../oauth/facebook-page-connect.js";
 import { mountTikTokOAuth } from "../oauth/tiktok-connect.js";
 import { startScheduledPostsJob } from "../scheduler/scheduled-posts-job.js";
 import { startMediaCleanupJob } from "../scheduler/media-cleanup-job.js";
+import { startAnswerJob } from "../scheduler/answer-job.js";
 import { startReservationJob } from "../scheduler/reservation-job.js";
 import { startReservationNotionJob } from "../scheduler/reservation-notion-job.js";
 import { startReviewNoticeJob } from "../scheduler/review-notice-job.js";
@@ -60,6 +62,7 @@ async function main(): Promise<void> {
   mountDashboardTools(app, router);
   mountDashboardLine(app, router);
   mountDashboardReservation(app, router);
+  mountDashboardAnswer(app, router);
   mountDashboardPhotos(app, router);
   mountDashboardVideos(app, router);
   mountGoogleAuth(app);
@@ -71,6 +74,7 @@ async function main(): Promise<void> {
   startReviewNoticeJob(router);
   startReservationJob(router);
   startReservationNotionJob(router);
+  startAnswerJob(router);
 
   // LINE Webhookは署名検証に生のボディが要るため、express.json() が全体にかかった app より前段で受ける
   // （specs/line-image-crosspost.md §2）。それ以外のリクエストはそのまま app に渡す。

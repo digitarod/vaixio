@@ -8,6 +8,7 @@ import { type LineConnection, loadLineConnection, resolveLineAccessToken } from 
 import type { Router } from "../../core/router/index.js";
 import { log } from "../../core/telemetry/logger.js";
 import { generateTraceId } from "../../core/telemetry/trace.js";
+import { createAnswerHandler } from "../answer/answer-flow.js";
 import { getDisplayName } from "../line/line-api.js";
 import { hashSenderCode, parseRegistration } from "../line/sender-code.js";
 import { handleReservationEvent } from "../reservation/reservation-flow.js";
@@ -34,6 +35,7 @@ export function mountLineWebhook(app: Express, router: Router, options: LineWebh
   const handle = options.handle ?? defaultHandler(router);
   const resolveCustomerId = options.resolveCustomerId ?? (async (slug: string) => (await findCustomerBySlug(slug))?.id);
   const forward = options.forward ?? createLineForwarder();
+  const answer = createAnswerHandler(router);
   const queue = new KeyedQueue();
 
   app.post("/webhooks/line/:customer", express.raw({ type: "*/*", limit: "1mb" }), async (req: Request, res: Response) => {
@@ -102,6 +104,7 @@ export function mountLineWebhook(app: Express, router: Router, options: LineWebh
         try {
           if (managedBy === "dashboard" && (await tryRegisterSender(router, customer, id, event))) return;
           if (managedBy === "dashboard" && (await handleReservationEvent(router, customer, id, event, allowed.has(event.userId)))) return;
+          if (managedBy === "dashboard" && (await answer(customer, id, event, allowed.has(event.userId)))) return;
           if (!allowed.has(event.userId)) {
             if (event.kind === "image") {
               // お店のお客様かもしれないので、送信者のIDは残さない（privacy-ja.ts §1）

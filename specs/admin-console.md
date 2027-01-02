@@ -42,11 +42,12 @@
 | `google_business_profile` | Googleビジネスプロフィールの投稿・写真・口コミ |
 | `facebook_page` | Facebookページへの投稿 |
 | `tiktok` | TikTokへの投稿 |
-| `line` | LINEで送った写真の投稿（`instagram` か `google_business_profile` も必要） |
+| `line` | LINEで送った写真の投稿（`instagram`・`google_business_profile`・`reservation`・`ai_answer` のどれかも必要） |
 | `schedule` | 予約投稿 |
 | `review_reply` | 口コミをLINEで受け取り、AIの案で返信（`line` と `google_business_profile` も必要） |
 | `reservation` | お店のお客様がLINEで予約し、Googleカレンダーに登録（`line` も必要） |
-| `notion` | LINE予約の記録と、メニューの読み込み（`reservation` も必要） |
+| `notion` | LINE予約の記録とメニュー、自動応答の資料の読み込み（`reservation` か `ai_answer` も必要） |
+| `ai_answer` | LINEに届いた質問にAIが答える（`line` も必要）。今月の回数をお店の一覧に出す |
 
 1つ以上選ぶ。自己診断ツール（`vaixio.health` など）は選べない。
 

@@ -1,0 +1,14 @@
+{
+  "platform": "google_sheets",
+  "version": "0.1.0",
+  "tools": [
+    {
+      "name": "google_sheets.sheet.read",
+      "description": "「リンクを知っている全員が閲覧できる」スプレッドシートの、リンクで開いているシートを読む。AIの自動応答の資料だけで使う",
+      "inputSchema": "schemas/sheet-read.json",
+      "destructive": false,
+      "internal": true
+    }
+  ],
+  "auth": { "type": "none" }
+}
