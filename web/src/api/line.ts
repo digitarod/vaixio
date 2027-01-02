@@ -46,6 +46,8 @@ export interface LineOverview {
 export interface LineKeysInput {
   channelId: string;
   channelSecret: string;
+  /** 今と違うアカウントへの切り替えを確認済み */
+  switchAccount?: boolean;
   replaceWebhook?: boolean;
   /** 切り替える前のWebhook URLを転送先に加える */
   keepExisting?: boolean;
@@ -61,6 +63,7 @@ export function connectLine(input: LineKeysInput): Promise<LineOverview> {
     body: JSON.stringify({
       channel_id: input.channelId,
       channel_secret: input.channelSecret,
+      switch_account: input.switchAccount ?? false,
       replace_webhook: input.replaceWebhook ?? false,
       keep_existing: input.keepExisting ?? false,
     }),

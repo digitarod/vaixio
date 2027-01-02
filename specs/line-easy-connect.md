@@ -51,7 +51,8 @@
 ### 2. 「つなぐ」を押した時
 
 1. IDとシークレットでトークンを発行する。断られたら`LINE_KEYS_INVALID`（どちらかが違う）。何も保存しない。
-2. 以後は今と同じ: アカウント名の取得 → ほかのWebhookの確認 → 保存 → 接続テスト → Webhook URLの設定。失敗したら元に戻す。
+2. 今と違うアカウントなら、切り替えてよいかを先に確認する（`specs/dashboard-line-settings.md` §3）。
+3. 以後は以前と同じ: アカウント名の取得 → ほかのWebhookの確認 → 保存 → 接続テスト → Webhook URLの設定。失敗したら元に戻す。
 
 ### 3. トークンの扱い
 
@@ -71,7 +72,7 @@
 
 ### 5. APIとデータ
 
-- `PUT /dashboard-api/line/connection`: `{channel_id, channel_secret, replace_webhook?, keep_existing?}`。
+- `PUT /dashboard-api/line/connection`: `{channel_id, channel_secret, switch_account?, replace_webhook?, keep_existing?}`。
   `access_token`での登録は受け付けなくする（この画面だけが使うAPIのため）。
 - `GET /dashboard-api/line`に`tokenMode: "auto" | "manual" | null`、`GET …/line/keys`の`accessTokenHint`は自動の時`null`。
 - DB（core変更。別コミット＋`core-change-approved`）: `line_settings.channel_id`を追加。連携済みかどうかは、

@@ -48,14 +48,14 @@ function parse<T>(schema: z.ZodType<T>, body: unknown, path: string): T {
   return result.data;
 }
 
-export async function getBotName(token: string): Promise<string> {
-  return parse(BotInfo, await call(token, "/info"), "/info").displayName;
+export async function getBotInfo(token: string): Promise<z.infer<typeof BotInfo>> {
+  return parse(BotInfo, await call(token, "/info"), "/info");
 }
 
 /** LINE公式アカウントのベーシックID（@から始まる）。表示用なので、取得できなければ undefined。 */
 export async function getBasicId(token: string): Promise<string | undefined> {
   try {
-    return parse(BotInfo, await call(token, "/info"), "/info").basicId;
+    return (await getBotInfo(token)).basicId;
   } catch {
     return undefined;
   }

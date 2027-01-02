@@ -35,12 +35,15 @@ userId調べ・再起動）を無くし、お客様がダッシュボードの�
 （`specs/line-easy-connect.md`）。「つなぐ」を押すと順に行う:
 
 1. 2つの値でトークンを発行し、ボット情報を取得する。発行を断られたら`LINE_KEYS_INVALID`。
-2. そのチャネルに**別のWebhook URL**が設定済みなら、何も変えずに`LINE_WEBHOOK_IN_USE`を返す。画面は今のURLを示し、
+2. 今つながっているLINE公式アカウントと**違うアカウント**なら、何も変えずに`LINE_ACCOUNT_DIFFERENT`を返す。画面は両方の名前と
+   ベーシックIDを示し、切り替えてよいかを確認する（同じ名前のアカウントを取り違えないため）。`switch_account: true`で切り替える。
+   今のアカウントのチャネルIDが分からない時（LINE側で長期トークンが無効になっている等）は、確認せずに進める。
+3. そのチャネルに**別のWebhook URL**が設定済みなら、何も変えずに`LINE_WEBHOOK_IN_USE`を返す。画面は今のURLを示し、
    置き換えてよいか、元のサービスにも転送するかを確認する（既存のチャットボット等を黙って止めないため）。今のURLはエラーの`message`に入れる。
    VAIXIOの別ドメイン（`VAIXIO_ALLOWED_HOSTS`）の同じパスは設定済みとみなし、URLを変えない。
-3. 保存してから、LINEの接続テストをVAIXIOのURLに対して実行する。届かなければ`LINE_WEBHOOK_UNREACHABLE`とし、
+4. 保存してから、LINEの接続テストをVAIXIOのURLに対して実行する。届かなければ`LINE_WEBHOOK_UNREACHABLE`とし、
    保存前の状態に戻す。
-4. LINE側のWebhook URLを`<公開ドメイン>/webhooks/line/<顧客ID>`に設定する。公開ドメインは`LINE_WEBHOOK_BASE_URL`
+5. LINE側のWebhook URLを`<公開ドメイン>/webhooks/line/<顧客ID>`に設定する。公開ドメインは`LINE_WEBHOOK_BASE_URL`
    （任意。未設定なら`VAIXIO_PUBLIC_BASE_URL`）。指定するドメインは`VAIXIO_ALLOWED_HOSTS`にも入れる。
 
 「Webhookの利用」のオン/オフはLINEのAPIでは変えられないため、オフの場合は画面でオンにするよう案内し、
@@ -59,7 +62,7 @@ userId調べ・再起動）を無くし、お客様がダッシュボードの�
 | エンドポイント | 内容 |
 |---|---|
 | `GET /dashboard-api/line` | 現在の設定。`{available, availableTargets, connected, managedBy, tokenMode, botName, webhook: {url, status}, targets, googleLocation, confirm, senders: [{id, name, createdAt}]}` |
-| `PUT /dashboard-api/line/connection` | `{channel_id, channel_secret, replace_webhook?, keep_existing?}`。§3。成功時は`GET`と同じ形 |
+| `PUT /dashboard-api/line/connection` | `{channel_id, channel_secret, switch_account?, replace_webhook?, keep_existing?}`。§3。成功時は`GET`と同じ形 |
 | `DELETE /dashboard-api/line/connection` | 連携解除。キーを消し、以後Webhookは404。スタッフの一覧と転送先も消す |
 | `PUT /dashboard-api/line/settings` | `{targets, google_location: {account_id, location_id, name}?, confirm: boolean}` |
 | `PUT /dashboard-api/line/reviews` | 新しい口コミの通知のオン・オフ。`specs/review-reply.md` §6 |
@@ -74,7 +77,7 @@ userId調べ・再起動）を無くし、お客様がダッシュボードの�
 - `tokenMode`: `auto`（トークンを自動で発行）/ `manual`（以前に登録した長期トークン。`config.yaml`の方式を含む）/ `null`（未連携）。
 - `webhook.status`: `active` / `inactive`（「Webhookの利用」がオフ）/ `other_url` / `unknown`（LINEに問い合わせできない）。
 - エラーは`{error: <コード>, message?}`。`LINE_KEYS_INVALID`・`LINE_WEBHOOK_UNREACHABLE`・
-  `INVALID_INPUT`は400、`LINE_WEBHOOK_IN_USE`・`LINE_NOT_CONNECTED`は409、`NOT_ALLOWED`は403、`LINE_UNAVAILABLE`は503。
+  `INVALID_INPUT`は400、`LINE_WEBHOOK_IN_USE`・`LINE_ACCOUNT_DIFFERENT`・`LINE_NOT_CONNECTED`は409、`NOT_ALLOWED`は403、`LINE_UNAVAILABLE`は503。
   `LINE_PASSWORD_WRONG`は403、`LINE_PASSWORD_UNSET`は409、`LINE_REVEAL_LIMIT`は429。
 
 ### 6. 画面（`/line`、メニュー「チャット設定」→「LINE」）

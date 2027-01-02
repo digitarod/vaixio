@@ -19,6 +19,7 @@ const LOCATION_TOOL = "google_business_profile.location.list";
 const ConnectionBody = z.object({
   channel_id: z.string().trim().max(20).regex(/^[0-9]+$/),
   channel_secret: z.string().trim().min(1).max(200).regex(/^[\x21-\x7e]+$/),
+  switch_account: z.boolean().default(false),
   replace_webhook: z.boolean().default(false),
   keep_existing: z.boolean().default(false),
 });
@@ -34,6 +35,7 @@ const STATUS: Record<LineSettingsErrorCode, number> = {
   LINE_WEBHOOK_UNREACHABLE: 400,
   INVALID_INPUT: 400,
   LINE_WEBHOOK_IN_USE: 409,
+  LINE_ACCOUNT_DIFFERENT: 409,
   LINE_NOT_CONNECTED: 409,
   LINE_PASSWORD_WRONG: 403,
   LINE_PASSWORD_UNSET: 409,
@@ -87,6 +89,7 @@ export function mountDashboardLine(app: Express, router: Router): void {
       await service.connectLine(customer, {
         channelId: body.channel_id,
         channelSecret: body.channel_secret,
+        switchAccount: body.switch_account,
         replaceWebhook: body.replace_webhook,
         keepExisting: body.keep_existing,
       });

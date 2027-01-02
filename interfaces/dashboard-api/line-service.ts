@@ -93,9 +93,23 @@ async function webhookStatus(slug: string, url: string): Promise<"active" | "ina
 export interface ConnectInput {
   channelId: string;
   channelSecret: string;
+  /** 今と違うLINE公式アカウントへの切り替えを、お店が確認済み */
+  switchAccount: boolean;
   replaceWebhook: boolean;
   /** 元のWebhook URLを転送先に加える（specs/line-webhook-forwarding.md §5） */
   keepExisting: boolean;
+}
+
+/** 今つながっているアカウントと違えば、両方の名前とIDを入れて知らせる。今のアカウントが分からない時は止めない。 */
+async function confirmSameAccount(slug: string, channelId: string, next: { displayName: string; basicId?: string }): Promise<void> {
+  const connection = await loadLineConnection(slug);
+  if (!connection || connection.channelId === channelId) return;
+  const token = await resolveLineAccessToken(slug).catch(() => undefined);
+  const currentId = connection.channelId ?? (token && (await line.getChannelId(token)));
+  if (!currentId || currentId === channelId) return;
+  const current = token ? await line.getBotInfo(token).catch(() => undefined) : undefined;
+  const label = (bot?: { displayName: string; basicId?: string }) => (bot ? `「${bot.displayName}」${bot.basicId ? `（${bot.basicId}）` : ""}` : "別のアカウント");
+  throw new LineSettingsError("LINE_ACCOUNT_DIFFERENT", `今つながっているのは${label(current)}、貼り付けた値は${label(next)}のものです。`);
 }
 
 /** §3: トークンの発行（IDとシークレットの確認）→ 既存Webhookの確認 → 保存 → LINEからの接続テスト → Webhook URLの設定。 */
@@ -107,7 +121,9 @@ export async function connectLine(customer: CustomerRecord, input: ConnectInput)
   let current: line.WebhookEndpoint | undefined;
   try {
     token = await getStatelessLineToken(input.channelId, input.channelSecret);
-    botName = await line.getBotName(token);
+    const bot = await line.getBotInfo(token);
+    botName = bot.displayName;
+    if (!input.switchAccount) await confirmSameAccount(customer.slug, input.channelId, bot);
     current = await line.getWebhookEndpoint(token);
   } catch (err) {
     throw toSettingsError(err);
