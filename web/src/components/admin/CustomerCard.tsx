@@ -75,6 +75,7 @@ export function CustomerCard({ customer, onReload }: CustomerCardProps) {
             <dl className="mt-4 grid gap-x-6 gap-y-3 text-sm sm:grid-cols-[7rem_minmax(0,1fr)]">
               {editable && <Row label="使う機能">{customer.features.map(featureLabel).join("、")}</Row>}
               <Row label="連携済み">{connected.length > 0 ? connected.join("、") : "まだありません"}</Row>
+              {Boolean(customer.answersThisMonth) && <Row label="AIの自動応答">今月 {customer.answersThisMonth!.toLocaleString("ja-JP")}回</Row>}
               <Row label="登録した人">
                 {customer.users.length === 0
                   ? "まだいません"

@@ -2,7 +2,7 @@ import { ApiError, request } from "./client";
 import { translateApiError } from "../lib/errorMessages";
 
 /** 管理者画面のAPI（specs/admin-console.md §6）。 */
-export type CustomerFeature = "instagram" | "google_business_profile" | "facebook_page" | "tiktok" | "line" | "schedule" | "review_reply" | "reservation" | "notion";
+export type CustomerFeature = "instagram" | "google_business_profile" | "facebook_page" | "tiktok" | "line" | "schedule" | "review_reply" | "reservation" | "notion" | "ai_answer";
 
 export interface AdminCustomer {
   id: string;
@@ -18,6 +18,8 @@ export interface AdminCustomer {
   invites: Array<{ id: string; expiresAt: string }>;
   connections: string[];
   lineConnected: boolean;
+  /** 今月の、AIの自動応答の回数 */
+  answersThisMonth?: number;
 }
 
 export interface CustomerInput {

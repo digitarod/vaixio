@@ -10,6 +10,7 @@ export interface MeResponse {
   lineAvailable?: boolean;
   /** LINE予約が契約に含まれるか */
   reservationAvailable?: boolean;
+  answerAvailable?: boolean;
   /** 契約に含まれ、連携ボタンを出すサービス */
   connectable?: string[];
   /** 運営者（specs/admin-console.md §1） */
