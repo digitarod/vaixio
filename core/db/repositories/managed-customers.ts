@@ -102,7 +102,7 @@ export async function setCustomerSuspended(customerId: string, suspended: boolea
 export async function listCustomersForAdmin(now = new Date(), db: Db = getDb()): Promise<AdminCustomer[]> {
   const [rows, users, invites] = await Promise.all([
     db
-      .select({ customer: customers, settings: customerSettings, lineToken: lineSettings.accessTokenEnc })
+      .select({ customer: customers, settings: customerSettings, lineSecret: lineSettings.channelSecretEnc })
       .from(customers)
       .leftJoin(customerSettings, eq(customerSettings.customerId, customers.id))
       .leftJoin(lineSettings, eq(lineSettings.customerId, customers.id))
@@ -117,7 +117,7 @@ export async function listCustomersForAdmin(now = new Date(), db: Db = getDb()):
       .where(and(isNull(dashboardInvites.usedAt), gt(dashboardInvites.expiresAt, now)))
       .orderBy(asc(dashboardInvites.expiresAt)),
   ]);
-  return rows.map(({ customer, settings, lineToken }) => ({
+  return rows.map(({ customer, settings, lineSecret }) => ({
     id: customer.id,
     slug: customer.slug,
     displayName: customer.displayName,
@@ -125,6 +125,6 @@ export async function listCustomersForAdmin(now = new Date(), db: Db = getDb()):
     managed: settings ? toManaged(settings) : null,
     users: users.filter((u) => u.customerId === customer.id).map(({ email, lastLoginAt }) => ({ email, lastLoginAt })),
     invites: invites.filter((i) => i.customerId === customer.id).map(({ id, expiresAt }) => ({ id, expiresAt })),
-    lineConnected: lineToken !== null,
+    lineConnected: lineSecret !== null,
   }));
 }

@@ -3,6 +3,7 @@ import { openSecret, sealSecret } from "../auth-vault/secret-box.js";
 import { findLineSettings, type LineSettings, listLineSenders } from "../db/repositories/line-settings.js";
 import type { LineInboundConfig } from "../domain/schemas.js";
 import { loadCustomerConfig } from "./customer-config.js";
+import { getStatelessLineToken } from "./line-token.js";
 
 /**
  * 顧客のLINE設定を「画面で保存した設定（DB）→ 無ければ config.yaml」の順で解決する唯一の入口
@@ -13,6 +14,8 @@ export interface LineConnection {
   managedBy: "dashboard" | "config";
   /** 画面の設定の場合のみ */
   customerId?: string;
+  /** トークンを自動で発行する方式の場合のみ（specs/line-easy-connect.md） */
+  channelId?: string;
   /** 投稿の受け付け設定。画面で投稿先をまだ選んでいない場合は undefined */
   inbound?: LineInboundConfig;
   allowedSenders: string[];
@@ -39,11 +42,12 @@ export async function loadLineConnection(slug: string): Promise<LineConnection |
   const settings = await findDashboardSettings(slug);
   if (settings) {
     const secret = settings.channelSecretEnc;
-    if (!secret || !settings.accessTokenEnc) return undefined;
+    if (!secret) return undefined;
     const allowedSenders = (await listLineSenders(settings.customerId)).map((s) => s.userId);
     return {
       managedBy: "dashboard",
       customerId: settings.customerId,
+      channelId: settings.channelId ?? undefined,
       inbound: toInbound(settings, allowedSenders),
       allowedSenders,
       channelSecret: () => openSecret(secret, contextOf(settings.customerId, "channel_secret")),
@@ -59,7 +63,7 @@ export async function loadLineConnection(slug: string): Promise<LineConnection |
   };
 }
 
-/** LINEコネクタが使うチャネルアクセストークン。 */
+/** LINEコネクタが使うチャネルアクセストークン。チャネルIDがあれば自動で発行し、無ければ保存した長期トークンを使う。 */
 export async function resolveLineAccessToken(slug: string): Promise<string> {
   let settings: LineSettings | undefined;
   try {
@@ -68,10 +72,14 @@ export async function resolveLineAccessToken(slug: string): Promise<string> {
     throw Object.assign(new Error("LINE設定をデータベースから読み込めません", { cause: err }), { status: 503 });
   }
   if (!settings) return resolveCredential(`vault://${slug}/line`);
-  if (!settings.accessTokenEnc) {
+  const { customerId, channelId, channelSecretEnc, accessTokenEnc } = settings;
+  if (channelId && channelSecretEnc) {
+    return getStatelessLineToken(channelId, openSecret(channelSecretEnc, contextOf(customerId, "channel_secret")));
+  }
+  if (!accessTokenEnc) {
     throw Object.assign(new Error("LINEが連携されていません（ダッシュボードの「LINE設定」で登録してください）"), { status: 401 });
   }
-  return openSecret(settings.accessTokenEnc, contextOf(settings.customerId, "access_token"));
+  return openSecret(accessTokenEnc, contextOf(customerId, "access_token"));
 }
 
 function toInbound(settings: LineSettings, allowedSenders: string[]): LineInboundConfig | undefined {
