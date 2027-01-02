@@ -10,6 +10,8 @@ import { expect, type Page, test } from "@playwright/test";
 const CUSTOMER = "sample-salon";
 const TOKEN = "e2e-access-token";
 const CHANNEL_ID = "1650000000";
+/** 同じ名前の、もう1つのアカウント */
+const OTHER = { id: "1650000001", secret: "e2e-other-secret", token: "e2e-other-token" };
 const SECRET = "e2e-channel-secret";
 const appUrl = `http://127.0.0.1:${process.env.E2E_PORT ?? 3500}`;
 
@@ -18,6 +20,8 @@ let server: Server;
 let bot: Server;
 let forwarded: Array<{ path?: string; valid: boolean; events: Array<{ type: string }> }> = [];
 let endpoint: string | undefined;
+/** もう1つのアカウントに登録済みのWebhook URL */
+let otherEndpoint = "";
 /** LINE側の「Webhookの利用」 */
 let webhookOn = true;
 let replies: string[] = [];
@@ -39,8 +43,15 @@ test.beforeAll(async () => {
       };
       if (req.url === "/oauth2/v3/token") {
         const sent = new URLSearchParams(raw);
+        if (sent.get("client_id") === OTHER.id) return send(200, { access_token: OTHER.token, expires_in: 900 });
         const ok = sent.get("client_id") === CHANNEL_ID && sent.get("client_secret") === SECRET;
         return ok ? send(200, { token_type: "Bearer", access_token: TOKEN, expires_in: 900 }) : send(400, { error: "invalid_client" });
+      }
+      if (req.headers.authorization === `Bearer ${OTHER.token}`) {
+        if (req.url?.endsWith("/info")) return send(200, { displayName: "模擬サロン", basicId: "@e2eother" });
+        if (req.url?.endsWith("/test")) return send(200, { success: true });
+        if (req.method === "PUT") otherEndpoint = JSON.parse(raw).endpoint;
+        return send(200, { endpoint: otherEndpoint, active: true });
       }
       if (req.headers.authorization !== `Bearer ${TOKEN}`) return send(401, { message: "Authentication failed" });
       const path = req.url?.replace("/v2/bot", "");
@@ -81,6 +92,7 @@ test.afterAll(async () => {
 
 test.beforeEach(() => {
   endpoint = undefined;
+  otherEndpoint = "https://chatbot.example.net/other";
   webhookOn = true;
   replies = [];
   forwarded = [];
@@ -147,6 +159,33 @@ test("LINEの連携・投稿先・スタッフ登録・解除を画面だけで�
   if (process.env.E2E_SHOT_KEYS) await page.screenshot({ path: process.env.E2E_SHOT_KEYS, fullPage: true, animations: "disabled" });
   await page.getByRole("button", { name: "キーを隠す" }).click();
   await expect(page.getByText(SECRET)).toHaveCount(0);
+
+  await page.getByRole("button", { name: "キーを変更" }).click();
+  await fillKeys(page, OTHER.id, OTHER.secret);
+  await expect(page.getByText("今つながっているのは「模擬サロン」（@e2esalon）、貼り付けた値は「模擬サロン」（@e2eother）のものです。")).toBeVisible();
+  if (process.env.E2E_SHOT_SWITCH) {
+    const size = page.viewportSize()!;
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.screenshot({ path: process.env.E2E_SHOT_SWITCH, fullPage: true, animations: "disabled" });
+    await page.setViewportSize(size);
+  }
+  await page.getByRole("button", { name: "切り替えない" }).click();
+  await expect(page.getByText("今と違うLINE公式アカウントです")).toHaveCount(0);
+  await page.getByRole("button", { name: "キャンセル" }).click();
+  await expect(page.getByText("@e2esalon")).toBeVisible();
+
+  // 切り替える: 続けてWebhookの確認が出ても、切り替えの答えは引き継ぐ
+  await page.getByRole("button", { name: "キーを変更" }).click();
+  await fillKeys(page, OTHER.id, OTHER.secret);
+  await page.getByRole("button", { name: "このアカウントに切り替える" }).click();
+  await expect(page.getByText("https://chatbot.example.net/other")).toBeVisible();
+  await page.getByRole("button", { name: "VAIXIOだけにする" }).click();
+  await expect(page.getByText("@e2eother")).toBeVisible();
+  expect(otherEndpoint).toBe(`${appUrl}/webhooks/line/${CUSTOMER}`);
+  await page.getByRole("button", { name: "キーを変更" }).click();
+  await fillKeys(page, CHANNEL_ID, SECRET);
+  await page.getByRole("button", { name: "このアカウントに切り替える" }).click();
+  await expect(page.getByText("@e2esalon")).toBeVisible();
 
   await page.getByLabel("Instagram").check();
   await page.getByRole("button", { name: "投稿先を保存" }).click();

@@ -26,6 +26,8 @@ const { resolveLineAccessToken, sealLineSecret } = await import("../../core/regi
 const SECRET = "real-channel-secret";
 const TOKEN = "real-access-token";
 const CHANNEL_ID = "1650000000";
+/** 同じ名前の、もう1つのアカウント */
+const OTHER = { id: "1650000001", secret: "other-channel-secret", token: "other-access-token" };
 const LINE_TOOLS = ["line.content.save", "line.message.reply", "line.message.send", "instagram.post.create"];
 const GBP_TOOLS = ["google_business_profile.post.create", "google_business_profile.photo.add"];
 
@@ -68,13 +70,22 @@ runIfDb("dashboard LINE settings", () => {
     const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
     if (url === "https://api.line.me/oauth2/v3/token") {
       const sent = new URLSearchParams(String(init?.body));
+      if (sent.get("client_id") === OTHER.id && sent.get("client_secret") === OTHER.secret) return json({ access_token: OTHER.token, expires_in: 900 });
       const ok = sent.get("client_id") === CHANNEL_ID && sent.get("client_secret") === SECRET;
       return ok ? json({ token_type: "Bearer", access_token: TOKEN, expires_in: 900 }) : json({ error: "invalid_client" }, 400);
     }
+    if (url === "https://api.line.me/v2/oauth/verify") return json({ client_id: CHANNEL_ID });
     if (!url.startsWith("https://api.line.me/v2/bot")) throw new Error(`unexpected fetch: ${url}`);
-    if (new Headers(init?.headers).get("authorization") !== `Bearer ${TOKEN}`) return json({ message: "Authentication failed" }, 401);
+    const bearer = new Headers(init?.headers).get("authorization");
+    if (bearer === `Bearer ${OTHER.token}`) {
+      const sub = url.slice("https://api.line.me/v2/bot".length);
+      if (sub === "/info") return json({ displayName: "テスト店", basicId: "@other" });
+      if (sub === "/channel/webhook/test") return json({ success: true });
+      return sub === "/channel/webhook/endpoint" && init?.method !== "PUT" ? json({}, 404) : json({});
+    }
+    if (bearer !== `Bearer ${TOKEN}`) return json({ message: "Authentication failed" }, 401);
     const path = url.slice("https://api.line.me/v2/bot".length);
-    if (path === "/info") return json({ displayName: "テスト店" });
+    if (path === "/info") return json({ displayName: "テスト店", basicId: "@first" });
     if (path.startsWith("/profile/")) return json({ displayName: `名前-${path.slice(9)}` });
     if (path === "/channel/webhook/endpoint" && init?.method === "PUT") {
       if (failEndpointUpdate) return json({}, 500);
@@ -206,6 +217,21 @@ runIfDb("dashboard LINE settings", () => {
     lineWebhook = { endpoint: own, active: false };
     expect((await connect()).body.webhook.status).toBe("inactive");
     expect(lineWebhook.endpoint).toBe(own);
+  });
+
+  it("asks before switching to another account with the same name, for both token modes", async () => {
+    const other = { channel_id: OTHER.id, channel_secret: OTHER.secret };
+    const asked = { status: 409, body: { error: "LINE_ACCOUNT_DIFFERENT", message: "今つながっているのは「テスト店」（@first）、貼り付けた値は「テスト店」（@other）のものです。" } };
+    await connect();
+    expect(await connect(other)).toMatchObject(asked);
+    expect((await findLineSettings(customer.slug))?.channelId).toBe(CHANNEL_ID);
+    expect((await connect()).status).toBe(200); // 同じアカウントなら聞かない
+
+    const accessTokenEnc = sealLineSecret(customer.id, "access_token", TOKEN);
+    await saveLineKeys(customer.id, { channelSecretEnc: sealLineSecret(customer.id, "channel_secret", SECRET), channelId: null, accessTokenEnc, botName: "テスト店" });
+    expect(await connect(other)).toMatchObject(asked);
+    expect((await connect({ ...other, switch_account: true })).status).toBe(200);
+    expect((await findLineSettings(customer.slug))?.channelId).toBe(OTHER.id);
   });
 
   it("uses LINE_WEBHOOK_BASE_URL for the webhook only, and keeps the old domain working", async () => {
