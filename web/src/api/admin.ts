@@ -2,7 +2,7 @@ import { ApiError, request } from "./client";
 import { translateApiError } from "../lib/errorMessages";
 
 /** 管理者画面のAPI（specs/admin-console.md §6）。 */
-export type CustomerFeature = "instagram" | "google_business_profile" | "facebook_page" | "tiktok" | "line" | "schedule" | "review_reply";
+export type CustomerFeature = "instagram" | "google_business_profile" | "facebook_page" | "tiktok" | "line" | "schedule" | "review_reply" | "reservation" | "notion";
 
 export interface AdminCustomer {
   id: string;

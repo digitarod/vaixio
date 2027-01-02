@@ -4,7 +4,7 @@ export interface MenuItem {
   to: string;
   label: string;
   /** このパスを開いている時も、選択中として表示する */
-  also?: string;
+  also?: string[];
 }
 
 export interface MenuGroup {
@@ -28,7 +28,7 @@ export function menuFor(user: AuthUser | null): MenuGroup[] {
       label: "インプット",
       items: [
         { to: "/post", label: "投稿" },
-        ...(user?.lineAvailable ? [{ to: "/chat", label: "チャット設定", also: "/line" }] : []),
+        ...(user?.lineAvailable ? [{ to: "/chat", label: "チャット設定", also: ["/line", "/reservation"] }] : []),
         { to: "/api-settings", label: "API設定" },
       ],
     },

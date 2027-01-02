@@ -3,7 +3,9 @@ import { EmptyState } from "../ui/EmptyState";
 import { ConnectionCard } from "./ConnectionCard";
 import { FacebookPageConnectLink } from "./FacebookPageConnectLink";
 import { GoogleBusinessProfileConnectLink } from "./GoogleBusinessProfileConnectLink";
+import { GoogleCalendarConnectLink } from "./GoogleCalendarConnectLink";
 import { InstagramConnectLink } from "./InstagramConnectLink";
+import { NotionConnectLink } from "./NotionConnectLink";
 import { TikTokConnectLink } from "./TikTokConnectLink";
 
 interface ConnectionsListProps {
@@ -18,6 +20,8 @@ const CONNECT_LINKS = [
   { platform: "facebook_page", Link: FacebookPageConnectLink },
   { platform: "google_business_profile", Link: GoogleBusinessProfileConnectLink },
   { platform: "tiktok", Link: TikTokConnectLink },
+  { platform: "google_calendar", Link: GoogleCalendarConnectLink },
+  { platform: "notion", Link: NotionConnectLink },
 ];
 
 function ConnectLinks({ customerSlug, connectable }: Omit<ConnectionsListProps, "connections">) {

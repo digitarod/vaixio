@@ -36,7 +36,7 @@ export function LinePage() {
   return (
     <section className="console-enter">
       <Link to="/chat" className="mb-5 inline-block text-sm text-brand-700 underline">チャット設定に戻る</Link>
-      <PageHeader eyebrow="CHAT / LINE" title="LINE設定" description="スタッフがお店のLINEに送った写真を、InstagramやGoogleに投稿するための設定です。" />
+      <PageHeader eyebrow="CHAT / LINE" title="LINE設定" description="お店のLINE公式アカウントをつなぎ、写真の投稿などに使うための設定です。" />
       {error ? (
         <Alert variant="error">{error}</Alert>
       ) : line === null ? (
@@ -46,7 +46,7 @@ export function LinePage() {
       ) : (
         <div className="flex max-w-3xl flex-col gap-6">
           <LineConnectionCard line={line} onChange={setLine} onReload={reload} />
-          {editable && <LinePostingCard line={line} onChange={setLine} />}
+          {editable && line.availableTargets.length > 0 && <LinePostingCard line={line} onChange={setLine} />}
           {editable && <LineSendersCard line={line} onReload={reload} />}
           {editable && <LineDestinationsCard line={line} onChange={setLine} onReload={reload} />}
           {editable && line.reviews.available && <LineReviewsCard line={line} onChange={setLine} />}

@@ -4,13 +4,15 @@ import { formatDateJa, formatExpiry, isExpired, isExpiringSoon } from "../../lib
 import { Badge } from "../ui/Badge";
 import { Card } from "../ui/Card";
 import { CopyRow } from "../ui/CopyRow";
-import { FacebookIcon, GoogleIcon, InstagramIcon, LineIcon, TikTokIcon } from "./platform-icons";
+import { FacebookIcon, GoogleIcon, InstagramIcon, LineIcon, NotionIcon, TikTokIcon } from "./platform-icons";
 
 const PLATFORM_LABELS: Record<string, string> = {
   instagram: "Instagram",
   facebook_page: "Facebookページ",
   google_business_profile: "Googleビジネスプロフィール",
   tiktok: "TikTok",
+  google_calendar: "Googleカレンダー",
+  notion: "Notion",
   line: "LINE",
 };
 
@@ -19,6 +21,8 @@ const ID_LABELS: Record<string, string> = {
   facebook_page: "FacebookページのID",
   google_business_profile: "GoogleビジネスプロフィールのアカウントID",
   tiktok: "TikTokのID（VAIXIO専用）",
+  google_calendar: "予約を入れるカレンダーのID",
+  notion: "NotionのワークスペースのID",
 };
 
 const PLATFORM_ICONS: Record<string, ComponentType<{ className?: string }>> = {
@@ -26,6 +30,8 @@ const PLATFORM_ICONS: Record<string, ComponentType<{ className?: string }>> = {
   facebook_page: FacebookIcon,
   google_business_profile: GoogleIcon,
   tiktok: TikTokIcon,
+  google_calendar: GoogleIcon,
+  notion: NotionIcon,
   line: LineIcon,
 };
 

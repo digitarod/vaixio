@@ -27,9 +27,11 @@ export function CustomerForm({ initial, submitLabel, onSubmit, onCancel }: Custo
     e.preventDefault();
     if (!name.trim()) return setError("店名を入力してください");
     if (features.length === 0) return setError("使う機能を1つ以上選んでください");
-    if (features.includes("line") && !features.includes("instagram") && !features.includes("google_business_profile")) {
-      return setError("LINEからの投稿には、InstagramかGoogleビジネスプロフィールも選んでください");
+    if (features.includes("line") && !features.includes("instagram") && !features.includes("google_business_profile") && !features.includes("reservation")) {
+      return setError("LINEには、InstagramかGoogleビジネスプロフィールかLINE予約も選んでください");
     }
+    if (features.includes("reservation") && !features.includes("line")) return setError("LINE予約には、LINEも選んでください");
+    if (features.includes("notion") && !features.includes("reservation")) return setError("Notionには、LINE予約も選んでください");
     setBusy(true);
     setError(null);
     try {

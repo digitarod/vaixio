@@ -10,6 +10,7 @@ import { ConnectionsPage } from "./pages/ConnectionsPage";
 import { LinePage } from "./pages/LinePage";
 import { LoginPage } from "./pages/LoginPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
+import { ReservationPage } from "./pages/ReservationPage";
 import { PostPage } from "./pages/PostPage";
 import { LegalPage } from "./pages/legal/LegalPage";
 import { RegisterPage } from "./pages/RegisterPage";
@@ -44,6 +45,7 @@ export function App() {
             <Route path="chat" element={<ChatPage />} />
             <Route path="api-settings" element={<ApiSettingsPage />} />
             <Route path="line" element={<LinePage />} />
+            <Route path="reservation" element={<ReservationPage />} />
             <Route element={<AdminRoute />}>
               <Route path="admin" element={<AdminPage />} />
             </Route>
