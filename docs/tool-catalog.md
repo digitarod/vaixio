@@ -2,6 +2,52 @@
 
 このファイルは自動生成です。手書きで編集しないでください（`npm run docs:gen` で再生成されます）。
 
+## ai_writer
+
+### `ai_writer.review_reply.suggest`
+
+Googleの口コミへの返信の案をAIで作る。今の案と直しの依頼を渡すと、直した案を返す（返信は公開しない）
+
+- destructive: false
+- inputSchema:
+```json
+{
+  "type": "object",
+  "properties": {
+    "rating": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 5,
+      "description": "口コミの星の数"
+    },
+    "comment": {
+      "type": "string",
+      "maxLength": 5000,
+      "description": "口コミの本文。星だけの口コミでは省略する"
+    },
+    "shop_name": {
+      "type": "string",
+      "maxLength": 200,
+      "description": "店名"
+    },
+    "current": {
+      "type": "string",
+      "maxLength": 5000,
+      "description": "直す対象の、今の案"
+    },
+    "instruction": {
+      "type": "string",
+      "maxLength": 1000,
+      "description": "直しの依頼（例: もっと短く）"
+    }
+  },
+  "required": [
+    "rating"
+  ],
+  "additionalProperties": false
+}
+```
+
 ## facebook_page
 
 ### `facebook_page.post.create`
@@ -301,6 +347,73 @@
       "description": "送信するテキストメッセージ",
       "maxLength": 5000
     },
+    "quick_reply": {
+      "type": "array",
+      "maxItems": 13,
+      "description": "クイックリプライボタン。postback_dataを指定するとpostbackアクション、無ければtextを送るメッセージアクション",
+      "items": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "maxLength": 20
+          },
+          "postback_data": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "label"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "buttons": {
+      "type": "object",
+      "description": "トークに残るボタン（4つまで）。本文の後に、textを添えた別の吹き出しで表示する",
+      "properties": {
+        "text": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "items": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 4,
+          "items": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string",
+                "maxLength": 20
+              },
+              "postback_data": {
+                "type": "string",
+                "maxLength": 300
+              },
+              "text": {
+                "type": "string",
+                "maxLength": 300
+              }
+            },
+            "required": [
+              "label"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "text",
+        "items"
+      ],
+      "additionalProperties": false
+    },
     "dry_run": {
       "type": "boolean",
       "description": "destructive:true のため router が必須化する（confirm_policy: dry_run_first）。true の場合 LINE へは送信せずプレビューのみ返す"
@@ -409,6 +522,47 @@ Webhookで受け取ったreply tokenでテキストを返信する（通数を�
         ],
         "additionalProperties": false
       }
+    },
+    "buttons": {
+      "type": "object",
+      "description": "トークに残るボタン（4つまで）。本文の後に、textを添えた別の吹き出しで表示する",
+      "properties": {
+        "text": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "items": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 4,
+          "items": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string",
+                "maxLength": 20
+              },
+              "postback_data": {
+                "type": "string",
+                "maxLength": 300
+              },
+              "text": {
+                "type": "string",
+                "maxLength": 300
+              }
+            },
+            "required": [
+              "label"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "text",
+        "items"
+      ],
+      "additionalProperties": false
     },
     "dry_run": {
       "type": "boolean",

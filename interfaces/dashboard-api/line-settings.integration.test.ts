@@ -211,6 +211,21 @@ runIfDb("dashboard LINE settings", () => {
     expect(saved.body).toMatchObject({ targets: ["instagram", "google_business_profile"], googleLocation: google, confirm: false });
   });
 
+  it("turns review notices on only with a Google shop and the contract (specs/review-reply.md §6)", async () => {
+    allowedTools = [...LINE_TOOLS, ...GBP_TOOLS, "google_business_profile.review.list", "google_business_profile.review.reply", "ai_writer.review_reply.suggest"];
+    await api("PUT", "/connection", { channel_secret: SECRET, access_token: TOKEN });
+    expect((await api("PUT", "/reviews", { enabled: true })).body.error).toBe("INVALID_INPUT");
+    const google_location = { account_id: "1", location_id: "2", name: "本店" };
+    await api("PUT", "/settings", { targets: ["google_business_profile"], google_location, confirm: true });
+    expect((await api("PUT", "/reviews", { enabled: true })).body.reviews).toMatchObject({ available: true, enabled: true, error: null });
+    const since = (await findLineSettings(customer.slug))?.reviewNotifySince;
+    await api("PUT", "/reviews", { enabled: true });
+    expect((await findLineSettings(customer.slug))?.reviewNotifySince).toEqual(since);
+    expect((await api("PUT", "/reviews", { enabled: false })).body.reviews.enabled).toBe(false);
+    allowedTools = [...LINE_TOOLS, ...GBP_TOOLS];
+    expect((await api("PUT", "/reviews", { enabled: true })).status).toBe(403);
+  });
+
   it("registers staff by a one-time code, passes their events on, and can remove them", async () => {
     await connect();
     await api("PUT", "/settings", { targets: ["instagram"], confirm: true });

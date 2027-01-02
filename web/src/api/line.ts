@@ -37,6 +37,8 @@ export interface LineOverview {
   confirm: boolean;
   senders: Array<{ id: string; name: string | null; createdAt: string }>;
   destinations: LineDestination[];
+  /** 口コミの返信（specs/review-reply.md §6） */
+  reviews: { available: boolean; enabled: boolean; ai: boolean; checkedAt: string | null; error: string | null };
 }
 
 export interface LineKeysInput {
@@ -99,6 +101,10 @@ export function saveLineSettings(input: {
     method: "PUT",
     body: JSON.stringify({ targets: input.targets, google_location: input.googleLocation, confirm: input.confirm }),
   });
+}
+
+export function saveReviewNotice(enabled: boolean): Promise<LineOverview> {
+  return request("/line/reviews", { method: "PUT", body: JSON.stringify({ enabled }) });
 }
 
 export async function fetchGoogleLocations(): Promise<GoogleLocation[]> {

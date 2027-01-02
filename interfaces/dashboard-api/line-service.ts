@@ -8,6 +8,7 @@ import * as line from "../line/line-api.js";
 import { parseAllowedHosts } from "../mcp/parse-allowed-hosts.js";
 import { checkKeepable, keepDestination, listDestinations } from "./line-destinations.js";
 import { LineSettingsError } from "./line-errors.js";
+import { aiConfigured, reviewsAvailable } from "../reviews/review-service.js";
 import { generateSenderCode, hashSenderCode, SENDER_CODE_TTL_MS } from "../line/sender-code.js";
 
 /** ダッシュボードのLINE設定の処理本体（specs/dashboard-line-settings.md）。キーの値はここからは返さず、ログにも出さない（確認は line-keys.ts）。 */
@@ -20,13 +21,14 @@ export const TARGET_TOOLS: Record<LineCrosspostTarget, string[]> = {
 export interface Availability {
   available: boolean;
   availableTargets: LineCrosspostTarget[];
+  reviews: boolean;
 }
 
 export function availabilityOf(allowedTools: string[]): Availability {
   const has = (names: string[]) => names.every((name) => allowedTools.includes(name));
   const available = has(REQUIRED_TOOLS);
   const targets = Object.keys(TARGET_TOOLS) as LineCrosspostTarget[];
-  return { available, availableTargets: available ? targets.filter((t) => has(TARGET_TOOLS[t])) : [] };
+  return { available, availableTargets: available ? targets.filter((t) => has(TARGET_TOOLS[t])) : [], reviews: available && reviewsAvailable(allowedTools) };
 }
 
 export function webhookUrlOf(slug: string): string {
@@ -52,7 +54,8 @@ export async function getLineOverview(customer: CustomerRecord, availability: Av
   const inbound = settings ? undefined : connection?.inbound;
   const configLocation = inbound?.google_business_profile;
   return {
-    ...availability,
+    available: availability.available,
+    availableTargets: availability.availableTargets,
     connected: connection !== undefined,
     managedBy: settings ? "dashboard" : (connection?.managedBy ?? "none"),
     botName: settings?.botName ?? null,
@@ -63,6 +66,13 @@ export async function getLineOverview(customer: CustomerRecord, availability: Av
     // userIdは画面に出さない（§4）
     senders: senders.map((s) => ({ id: s.id, name: s.displayName, createdAt: s.createdAt })),
     destinations: await listDestinations(customer.id),
+    reviews: {
+      available: availability.reviews,
+      enabled: Boolean(settings?.reviewNotifySince),
+      ai: aiConfigured(),
+      checkedAt: settings?.reviewCheckedAt ?? null,
+      error: settings?.reviewError ?? null,
+    },
   };
 }
 
@@ -156,7 +166,7 @@ function toSettingsError(err: unknown): unknown {
   return new LineSettingsError("LINE_UNAVAILABLE", err.message);
 }
 
-async function requireConnected(customer: CustomerRecord): Promise<void> {
+export async function requireConnected(customer: CustomerRecord): Promise<void> {
   const settings = await repo.findLineSettings(customer.slug);
   if (!settings?.accessTokenEnc) throw new LineSettingsError("LINE_NOT_CONNECTED");
 }
@@ -193,6 +203,6 @@ export async function removeSender(customer: CustomerRecord, id: string): Promis
   if (await repo.deleteLineSender(customer.id, id)) await logChange(customer.slug, "line_sender_removed");
 }
 
-async function logChange(customer: string, phase: string): Promise<void> {
+export async function logChange(customer: string, phase: string): Promise<void> {
   await log({ trace_id: "line_settings", customer, phase });
 }

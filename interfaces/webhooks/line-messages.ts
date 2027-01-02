@@ -108,7 +108,7 @@ const TARGET_LABELS: Record<string, string> = {
   google_business_profile_photos: "Googleビジネスプロフィール（写真追加）",
 };
 
-const ERROR_LABELS: Record<string, string> = {
+export const ERROR_LABELS: Record<string, string> = {
   AUTH_EXPIRED: "連携の有効期限切れ・未連携です。管理者に連携のやり直しを依頼してください",
   RATE_LIMITED: "回数制限にかかりました。しばらくしてから送り直してください",
   INVALID_INPUT: "写真または投稿文が受け付けられませんでした",

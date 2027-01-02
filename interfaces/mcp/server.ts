@@ -19,6 +19,7 @@ import { mountFacebookPageOAuth } from "../oauth/facebook-page-connect.js";
 import { mountTikTokOAuth } from "../oauth/tiktok-connect.js";
 import { startScheduledPostsJob } from "../scheduler/scheduled-posts-job.js";
 import { startMediaCleanupJob } from "../scheduler/media-cleanup-job.js";
+import { startReviewNoticeJob } from "../scheduler/review-notice-job.js";
 import { mountMedia } from "../media/mount.js";
 import { mountLineWebhook } from "../webhooks/line-webhook.js";
 import { mountRest } from "../rest/mount.js";
@@ -59,6 +60,7 @@ async function main(): Promise<void> {
   startInstagramTokenRefreshJob();
   startScheduledPostsJob(router);
   startMediaCleanupJob();
+  startReviewNoticeJob(router);
 
   // LINE Webhookは署名検証に生のボディが要るため、express.json() が全体にかかった app より前段で受ける
   // （specs/line-image-crosspost.md §2）。それ以外のリクエストはそのまま app に渡す。

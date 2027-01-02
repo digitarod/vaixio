@@ -201,6 +201,35 @@ test("今のWebhookを残したまま切り替え、複数のサービスへ通�
   await expect(page.getByText("未連携")).toBeVisible();
 });
 
+test("口コミのお知らせは、Googleの店舗を選ぶまでオンにできず、選べばオン・オフできる", async ({ page }) => {
+  await register(page, CUSTOMER);
+  await page.goto("/line");
+  await fillKeys(page, SECRET, TOKEN);
+  await expect(page.getByRole("heading", { name: "5. 口コミの返信" })).toBeVisible();
+  const start = page.getByRole("button", { name: "お知らせを受け取る" });
+  await expect(start).toBeDisabled();
+  await expect(page.getByText("先に「2. 投稿先」で")).toBeVisible();
+
+  // Googleには接続しないので、店舗の一覧だけ差し替える
+  await page.route("**/dashboard-api/line/locations", (route) =>
+    route.fulfill({ json: { locations: [{ accountId: "1", locationId: "2", name: "模擬サロン本店" }] } }),
+  );
+  await page.getByLabel("Googleビジネスプロフィール").check();
+  await expect(page.getByLabel("Googleの店舗")).toHaveValue("1/2");
+  await page.getByRole("button", { name: "投稿先を保存" }).click();
+  await start.click();
+  const stop = page.getByRole("button", { name: "お知らせを止める" });
+  await expect(stop).toBeVisible();
+  if (process.env.E2E_SHOT_REVIEWS) await page.screenshot({ path: process.env.E2E_SHOT_REVIEWS, fullPage: true, animations: "disabled" });
+  await page.reload();
+  await stop.click();
+  await expect(start).toBeEnabled();
+
+  await page.getByRole("button", { name: "連携を解除" }).click();
+  await page.getByRole("button", { name: "解除する" }).click();
+  await expect(page.getByText("未連携")).toBeVisible();
+});
+
 test("LINEが契約に含まれない顧客にはメニューを出さない", async ({ page }) => {
   await register(page, "admin");
   await expect(page.getByRole("link", { name: "実行履歴" }).first()).toBeVisible();

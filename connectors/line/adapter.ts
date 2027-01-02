@@ -3,6 +3,7 @@ import type { ToolInvocationResult } from "../../core/domain/schemas.js";
 import type { Connector, ConnectorContext, HealthStatus } from "../../core/ports/connector.js";
 import { resolveLineAccessToken } from "../../core/registry/line-connection.js";
 import { ContentSaveArgs, saveContent } from "./content.js";
+import { buildMessages, MessageExtras } from "./message.js";
 import { MessageReplyArgs, replyMessage } from "./reply.js";
 
 /**
@@ -12,7 +13,7 @@ import { MessageReplyArgs, replyMessage } from "./reply.js";
  */
 const LINE_API_BASE = `${process.env.LINE_API_BASE_URL || "https://api.line.me"}/v2/bot`;
 
-const MessageSendArgs = z.object({
+const MessageSendArgs = MessageExtras.extend({
   to: z.string().min(1),
   message: z.string().min(1).max(5000),
 });
@@ -71,7 +72,7 @@ async function sendMessage(
   const res = await fetch(`${LINE_API_BASE}/message/push`, {
     method: "POST",
     headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ to: args.to, messages: [{ type: "text", text: args.message }] }),
+    body: JSON.stringify({ to: args.to, messages: buildMessages(args.message, args) }),
   });
 
   if (!res.ok) throwLineError(res.status, await res.json().catch(() => undefined));
