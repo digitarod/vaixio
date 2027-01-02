@@ -1,0 +1,28 @@
+{
+  "platform": "google_calendar",
+  "version": "0.1.0",
+  "tools": [
+    {
+      "name": "google_calendar.freebusy.query",
+      "description": "お店のGoogleカレンダーで、予定が入っている時間帯だけを調べる（予定の中身は取得しない）。LINE予約の流れの中だけで使う",
+      "inputSchema": "schemas/freebusy-query.json",
+      "destructive": false,
+      "internal": true
+    },
+    {
+      "name": "google_calendar.event.create",
+      "description": "VAIXIOが作った「VAIXIO予約」カレンダーに予約を登録する。LINE予約の流れの中だけで使う",
+      "inputSchema": "schemas/event-create.json",
+      "destructive": true,
+      "internal": true
+    },
+    {
+      "name": "google_calendar.event.delete",
+      "description": "「VAIXIO予約」カレンダーから予約を消す。LINE予約の流れの中だけで使う",
+      "inputSchema": "schemas/event-delete.json",
+      "destructive": true,
+      "internal": true
+    }
+  ],
+  "auth": { "type": "oauth2_google_calendar" }
+}

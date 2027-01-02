@@ -10,6 +10,7 @@ import { log } from "../../core/telemetry/logger.js";
 import { generateTraceId } from "../../core/telemetry/trace.js";
 import { getDisplayName } from "../line/line-api.js";
 import { hashSenderCode, parseRegistration } from "../line/sender-code.js";
+import { handleReservationEvent } from "../reservation/reservation-flow.js";
 import { handleReviewEvent } from "../reviews/review-flow.js";
 import { type InboundEvent, LineWebhookBody, toInboundEvent, verifyLineSignature } from "./line-events.js";
 import { type FlowDeps, handleInboundEvent } from "./line-flow.js";
@@ -100,6 +101,7 @@ export function mountLineWebhook(app: Express, router: Router, options: LineWebh
       queue.run(`${customer}:${event.userId}`, async () => {
         try {
           if (managedBy === "dashboard" && (await tryRegisterSender(router, customer, id, event))) return;
+          if (managedBy === "dashboard" && (await handleReservationEvent(router, customer, id, event, allowed.has(event.userId)))) return;
           if (!allowed.has(event.userId)) {
             if (event.kind === "image") {
               // お店のお客様かもしれないので、送信者のIDは残さない（privacy-ja.ts §1）

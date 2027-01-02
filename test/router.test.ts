@@ -55,6 +55,18 @@ describe("Router.handleToolCall", () => {
     if (!result.ok) expect(result.error.code).toBe("INVALID_INPUT");
   });
 
+  it("internal のツールは一覧に出ず、外からは呼べない（specs/line-reservation.md §6）", async () => {
+    const router = await buildRouter();
+    const customer = "sample-salon";
+    const names = (await router.getCatalogFor(customer)).map((e) => e.definition.name);
+    expect(names).toContain("line.message.send");
+    expect(names.filter((n) => n.startsWith("google_calendar."))).toEqual([]);
+    const call = (allowInternal?: boolean) =>
+      router.handleToolCall({ toolName: "google_calendar.event.delete", args: { event_id: "abcde" }, customer, traceId: generateTraceId(), forceDryRun: true, allowInternal });
+    expect(await call()).toMatchObject({ ok: false, error: { code: "NOT_ALLOWED" } });
+    expect(await call(true)).toMatchObject({ ok: true, data: { dry_run: true } });
+  });
+
   it("定期的な確認(background)の失敗では、ほかのお店の呼び出しを止めない", async () => {
     const connector = {
       platform: "fake_background",

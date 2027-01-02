@@ -1,0 +1,9 @@
+{
+  "type": "object",
+  "properties": {
+    "event_id": { "type": "string", "pattern": "^[0-9a-v]{5,64}$" },
+    "dry_run": { "type": "boolean", "description": "true なら消さずプレビューのみ返す" }
+  },
+  "required": ["event_id"],
+  "additionalProperties": false
+}
