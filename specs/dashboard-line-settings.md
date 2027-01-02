@@ -40,7 +40,8 @@ userId調べ・再起動）を無くし、お客様がダッシュボードの�
    VAIXIOの別ドメイン（`VAIXIO_ALLOWED_HOSTS`）の同じパスは設定済みとみなし、URLを変えない。
 3. 保存してから、LINEの接続テストをVAIXIOのURLに対して実行する。届かなければ`LINE_WEBHOOK_UNREACHABLE`とし、
    保存前の状態に戻す。
-4. LINE側のWebhook URLを`<公開ドメイン>/webhooks/line/<顧客ID>`に設定する。
+4. LINE側のWebhook URLを`<公開ドメイン>/webhooks/line/<顧客ID>`に設定する。公開ドメインは`LINE_WEBHOOK_BASE_URL`
+   （任意。未設定なら`VAIXIO_PUBLIC_BASE_URL`）。指定するドメインは`VAIXIO_ALLOWED_HOSTS`にも入れる。
 
 「Webhookの利用」のオン/オフはLINEのAPIでは変えられないため、オフの場合は画面でオンにするよう案内し、
 オンになったら画面を自動で切り替える。
