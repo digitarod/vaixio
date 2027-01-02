@@ -288,6 +288,85 @@ export const reservationSessions = pgTable(
   (table) => [unique("reservation_sessions_customer_user_unique").on(table.customerId, table.userId)],
 );
 
+/** LINEの質問へのAIの自動応答の設定（specs/line-ai-answer.md）。 */
+export const aiAnswerSettings = pgTable("ai_answer_settings", {
+  customerId: uuid("customer_id")
+    .primaryKey()
+    .references(() => customers.id),
+  enabled: boolean("enabled").notNull().default(false),
+  tone: text("tone").notNull().default("polite"),
+  notifyStaff: boolean("notify_staff").notNull().default(true),
+  // 画面に直接書いた質問と答え
+  qa: jsonb("qa").notNull().default([]),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** 自動応答の資料の読み込み先と、最後に読めた内容。 */
+export const aiAnswerSources = pgTable(
+  "ai_answer_sources",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    customerId: uuid("customer_id")
+      .notNull()
+      .references(() => customers.id),
+    config: jsonb("config").notNull(),
+    name: text("name").notNull(),
+    content: text("content").notNull(),
+    syncedAt: timestamp("synced_at", { withTimezone: true }).notNull().defaultNow(),
+    // 最後に読めなかった理由。読めたら消す
+    error: text("error"),
+    // 読めない状態が続いていることを、スタッフに知らせた日時
+    alertedAt: timestamp("alerted_at", { withTimezone: true }),
+  },
+  (table) => [index("ai_answer_sources_customer_idx").on(table.customerId)],
+);
+
+/** 自動応答の直前のやり取り（30分）と、応答を休む期限（12時間）、その日の回数。1日で消す。 */
+export const aiAnswerSessions = pgTable(
+  "ai_answer_sessions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    customerId: uuid("customer_id")
+      .notNull()
+      .references(() => customers.id),
+    userId: text("user_id").notNull(),
+    history: jsonb("history").notNull().default([]),
+    pausedUntil: timestamp("paused_until", { withTimezone: true }),
+    day: text("day").notNull(),
+    dayCount: integer("day_count").notNull().default(0),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [unique("ai_answer_sessions_customer_user_unique").on(table.customerId, table.userId)],
+);
+
+/** スタッフに引き継いだ質問。誰が送ったかは残さず、30日で消す。 */
+export const aiAnswerQuestions = pgTable(
+  "ai_answer_questions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    customerId: uuid("customer_id")
+      .notNull()
+      .references(() => customers.id),
+    question: text("question").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("ai_answer_questions_customer_idx").on(table.customerId, table.createdAt)],
+);
+
+/** AIなどを使った回数。お店・日（日本時間）・用途ごと。上限の確認と、管理者画面の表示に使う。 */
+export const aiUsage = pgTable(
+  "ai_usage",
+  {
+    customerId: uuid("customer_id")
+      .notNull()
+      .references(() => customers.id),
+    day: text("day").notNull(),
+    purpose: text("purpose").notNull(),
+    count: integer("count").notNull().default(0),
+  },
+  (table) => [unique("ai_usage_customer_day_purpose_unique").on(table.customerId, table.day, table.purpose)],
+);
+
 /** LINEで返信するGoogleの口コミ（specs/review-reply.md §5）。本文・名前・案は30日で消し、二重通知を防ぐ番号と状態だけ残す。 */
 export const googleReviews = pgTable(
   "google_reviews",
