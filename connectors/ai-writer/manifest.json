@@ -7,6 +7,13 @@
       "description": "Googleの口コミへの返信の案をAIで作る。今の案と直しの依頼を渡すと、直した案を返す（返信は公開しない）",
       "inputSchema": "schemas/review-reply-suggest.json",
       "destructive": false
+    },
+    {
+      "name": "ai_writer.answer.suggest",
+      "description": "お店の資料だけをもとに、LINEに届いた質問への答えをAIで作る。AIの自動応答だけで使う",
+      "inputSchema": "schemas/answer-suggest.json",
+      "destructive": false,
+      "internal": true
     }
   ],
   "auth": { "type": "platform_key" }

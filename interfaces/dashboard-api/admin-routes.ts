@@ -3,10 +3,13 @@ import { z } from "zod";
 import { listOAuthTokens } from "../../core/auth-vault/token-store.js";
 import { type CustomerRecord, findCustomerById } from "../../core/db/repositories/customers.js";
 import { createDashboardInvite, deleteUnusedInvite } from "../../core/db/repositories/dashboard-invites.js";
+import { listMonth } from "../../core/db/repositories/ai-usage.js";
 import * as managed from "../../core/db/repositories/managed-customers.js";
+import { dayOf } from "../../core/domain/reservation.js";
 import { CustomerFeature } from "../../core/domain/schemas.js";
 import { generateCustomerId } from "../../core/registry/customer-id.js";
 import { log } from "../../core/telemetry/logger.js";
+import { USAGE } from "../answer/answer-service.js";
 import { type AuthedRequest, requireAdmin, requireAuth } from "./session.js";
 
 /** 管理者画面のAPI（specs/admin-console.md §6）。お店になり代わる操作やトークンの閲覧は置かない。 */
@@ -30,7 +33,7 @@ const CustomerBody = z.object({
     .array(CustomerFeature)
     .min(1)
     .transform((v) => [...new Set(v)])
-    .refine((v) => !v.includes("line") || v.includes("instagram") || v.includes("google_business_profile")),
+    .refine((v) => !v.includes("line") || v.includes("instagram") || v.includes("google_business_profile") || v.includes("reservation") || v.includes("ai_answer")),
 });
 
 export function mountDashboardAdmin(app: Express): void {
@@ -48,7 +51,7 @@ export function mountDashboardAdmin(app: Express): void {
     "/dashboard-api/admin/customers",
     guard,
     route(async (req, res) => {
-      const [customers, tokens] = await Promise.all([managed.listCustomersForAdmin(), listOAuthTokens()]);
+      const [customers, tokens, answers] = await Promise.all([managed.listCustomersForAdmin(), listOAuthTokens(), listMonth(dayOf(new Date()).slice(0, 7), USAGE)]);
       res.json({
         customers: customers.map((c) => ({
           id: c.id,
@@ -62,6 +65,7 @@ export function mountDashboardAdmin(app: Express): void {
           invites: c.invites,
           connections: tokens.filter((t) => t.customer === c.slug).map((t) => t.platform),
           lineConnected: c.lineConnected,
+          answersThisMonth: answers.get(c.id) ?? 0,
         })),
       });
     }),

@@ -28,6 +28,7 @@
 - [review-reply.md](./review-reply.md) — LINEで、Googleの口コミに返信する（新着の通知、AIの返信案）
 - [line-reservation.md](./line-reservation.md) — LINEのトークで予約を受ける。Googleカレンダー・Notion連携
 - [line-ai-caption.md](./line-ai-caption.md) — LINEで、AIと話しながら投稿文を作る（未実装）
+- [line-ai-answer.md](./line-ai-answer.md) — LINEの質問に、お店の資料（Notion・スプレッドシート）をもとにAIが答える
 - [facebook-page-connector.md](./facebook-page-connector.md) — Facebookページ投稿コネクタ
 - [tiktok-connector.md](./tiktok-connector.md) — TikTok投稿コネクタ + OAuth連携（フェーズ1。監査用の承認画面はフェーズ2）
 - [oauth-connect-redirect.md](./oauth-connect-redirect.md) — OAuth連携後にダッシュボードの連携ページへ戻して結果を表示する

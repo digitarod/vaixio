@@ -37,7 +37,7 @@ export function toColumns(source: z.infer<typeof SourceResponse>): Column[] {
 
 export function pickColumn(columns: Column[], id: string): Column {
   const column = columns.find((c) => c.id === id);
-  if (!column) throw inputError("column not found", "Notionの表から列が消えています。VAIXIOの「LINE予約」の画面で、列を選び直してください");
+  if (!column) throw inputError("column not found", "Notionの表から列が消えています。VAIXIOの画面で、表と列を選び直してください");
   return column;
 }
 
@@ -56,7 +56,7 @@ export function toPropertyValue(column: Column, cell: CellInput): unknown {
     case "date":
       return { date: { start: cell.start, end: cell.end } };
     default:
-      throw inputError(`unsupported column type: ${column.type}`, "Notionの列の種類が変わっています。VAIXIOの「LINE予約」の画面で、列を選び直してください");
+      throw inputError(`unsupported column type: ${column.type}`, "Notionの列の種類が変わっています。VAIXIOの画面で、表と列を選び直してください");
   }
 }
 
