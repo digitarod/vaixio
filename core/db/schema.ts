@@ -1,4 +1,4 @@
-import { boolean, jsonb, pgTable, text, timestamp, unique, uuid, bigserial } from "drizzle-orm/pg-core";
+import { boolean, integer, jsonb, pgTable, text, timestamp, unique, uuid, bigserial } from "drizzle-orm/pg-core";
 
 /**
  * customers/<name>/config.yaml の射影（projection）。YAMLが今も真実の源であり、
@@ -161,6 +161,10 @@ export const lineSettings = pgTable("line_settings", {
   confirm: boolean("confirm").notNull().default(true),
   senderCodeHash: text("sender_code_hash"),
   senderCodeExpiresAt: timestamp("sender_code_expires_at", { withTimezone: true }),
+  // 新しい口コミの通知（specs/review-reply.md §2）。空ならオフ。この時刻より後に書かれた口コミだけ知らせる。
+  reviewNotifySince: timestamp("review_notify_since", { withTimezone: true }),
+  reviewCheckedAt: timestamp("review_checked_at", { withTimezone: true }),
+  reviewError: text("review_error"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
@@ -175,6 +179,10 @@ export const lineSenders = pgTable(
       .references(() => customers.id),
     userId: text("user_id").notNull(),
     displayName: text("display_name"),
+    // 口コミの返信で、次に届く文章を何として扱うか（write | revise。specs/review-reply.md §3）
+    inputMode: text("input_mode"),
+    inputReviewId: uuid("input_review_id"),
+    inputExpiresAt: timestamp("input_expires_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [unique("line_senders_customer_user_unique").on(table.customerId, table.userId)],
@@ -200,4 +208,28 @@ export const lineDestinations = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [unique("line_destinations_customer_url_unique").on(table.customerId, table.url)],
+);
+
+/** LINEで返信するGoogleの口コミ（specs/review-reply.md §5）。本文・名前・案は30日で消し、二重通知を防ぐ番号と状態だけ残す。 */
+export const googleReviews = pgTable(
+  "google_reviews",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    customerId: uuid("customer_id")
+      .notNull()
+      .references(() => customers.id),
+    locationId: text("location_id").notNull(),
+    reviewId: text("review_id").notNull(),
+    // new | open | replying | replied | skipped | expired
+    status: text("status").notNull().default("new"),
+    rating: integer("rating").notNull(),
+    reviewerName: text("reviewer_name"),
+    comment: text("comment"),
+    draft: text("draft"),
+    draftRev: integer("draft_rev").notNull().default(0),
+    aiCount: integer("ai_count").notNull().default(0),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [unique("google_reviews_customer_review_unique").on(table.customerId, table.locationId, table.reviewId)],
 );

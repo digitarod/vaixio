@@ -20,11 +20,11 @@ export function digestArgs(args: unknown): string {
 }
 
 /** §5: 「AIに何をさせたか」を顧客に提示できる形で、顧客別に監査ログを保存する。 */
-export async function recordAudit(entry: AuditEntry): Promise<void> {
+export async function recordAudit(entry: AuditEntry, options: { project?: boolean } = {}): Promise<void> {
   await ensureDir();
   const path = join(auditDir, `${entry.customer}.jsonl`);
   await appendFile(path, `${JSON.stringify(entry)}\n`, "utf8");
-  await projectToDb(entry);
+  if (options.project !== false) await projectToDb(entry);
 }
 
 /**

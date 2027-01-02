@@ -13,6 +13,7 @@ const FEATURE_TOOLS: Record<CustomerFeature, readonly string[]> = {
   facebook_page: ["facebook_page.post.create"],
   tiktok: ["tiktok.creator.info", "tiktok.post.create", "tiktok.post.status"],
   line: ["line.content.save", "line.message.reply", "line.message.send"],
+  review_reply: ["ai_writer.review_reply.suggest"],
   schedule: ["vaixio.post.schedule", "vaixio.post.schedule.list", "vaixio.post.schedule.cancel"],
 };
 
