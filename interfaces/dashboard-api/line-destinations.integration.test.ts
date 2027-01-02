@@ -23,6 +23,7 @@ const { mountLineWebhook } = await import("../webhooks/line-webhook.js");
 
 const SECRET = "real-channel-secret";
 const TOKEN = "real-access-token";
+const CHANNEL_ID = "1650000000";
 const sign = (body: string) => createHmac("sha256", SECRET).update(body).digest("base64");
 const listen = (server: Server) =>
   new Promise<string>((resolve) =>
@@ -59,12 +60,13 @@ runIfDb("LINE webhook forwarding", () => {
     const raw = await res.text();
     return { status: res.status, body: raw ? JSON.parse(raw) : undefined };
   };
-  const connect = (over: Record<string, unknown> = {}) => api("PUT", "/connection", { channel_secret: SECRET, access_token: TOKEN, ...over });
+  const connect = (over: Record<string, unknown> = {}) => api("PUT", "/connection", { channel_id: CHANNEL_ID, channel_secret: SECRET, ...over });
   const input = (over: Record<string, unknown> = {}) => ({ name: "予約", url: `${botUrl}/hook`, kinds: ["message", "friend"], include_staff: false, enabled: true, ...over });
 
   async function fakeLine(target: string | URL | Request, init?: RequestInit): Promise<Response> {
     const path = String(target).slice("https://api.line.me/v2/bot".length);
     const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
+    if (String(target) === "https://api.line.me/oauth2/v3/token") return json({ access_token: TOKEN, expires_in: 900 });
     if (path === "/info") return json({ displayName: "テスト店" });
     if (path === "/channel/webhook/endpoint" && init?.method === "PUT") {
       if (failEndpointUpdate) return json({}, 500);

@@ -71,7 +71,7 @@ runIfDb("口コミの返信（specs/review-reply.md）", () => {
     vi.stubEnv("ANTHROPIC_API_KEY", "test");
     allowed = TOOLS;
     customer = await upsertCustomer(`test-review-${Date.now()}-${n++}`);
-    await saveLineKeys(customer.id, { channelSecretEnc: "x", accessTokenEnc: "x", botName: "b" }, {
+    await saveLineKeys(customer.id, { channelSecretEnc: "x", channelId: "1", accessTokenEnc: null, botName: "b" }, {
       targets: ["google_business_profile"], googleLocation: { account_id: "1", location_id: "2", name: "店" }, confirm: true,
     });
     await upsertLineSender(customer.id, "U1", "一郎");
@@ -212,7 +212,7 @@ runIfDb("口コミの返信（specs/review-reply.md）", () => {
   it("ほかのお店の口コミは操作できない", async () => {
     await runReviewNotices(router, NOON);
     const other = await upsertCustomer(`test-review-other-${Date.now()}`);
-    await saveLineKeys(other.id, { channelSecretEnc: "x", accessTokenEnc: "x", botName: "b" }, {
+    await saveLineKeys(other.id, { channelSecretEnc: "x", channelId: "1", accessTokenEnc: null, botName: "b" }, {
       targets: ["google_business_profile"], googleLocation: { account_id: "1", location_id: "2", name: "店" }, confirm: true,
     });
     const data = sent[0].buttons!.items[0].postback_data;

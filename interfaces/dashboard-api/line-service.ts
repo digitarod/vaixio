@@ -3,6 +3,7 @@ import * as repo from "../../core/db/repositories/line-settings.js";
 import type { LineCrosspostTarget, LineInboundConfig } from "../../core/domain/schemas.js";
 import { loadCustomerConfig } from "../../core/registry/customer-config.js";
 import { loadLineConnection, resolveLineAccessToken, sealLineSecret } from "../../core/registry/line-connection.js";
+import { getStatelessLineToken } from "../../core/registry/line-token.js";
 import { log } from "../../core/telemetry/logger.js";
 import * as line from "../line/line-api.js";
 import { parseAllowedHosts } from "../mcp/parse-allowed-hosts.js";
@@ -58,6 +59,8 @@ export async function getLineOverview(customer: CustomerRecord, availability: Av
     availableTargets: availability.availableTargets,
     connected: connection !== undefined,
     managedBy: settings ? "dashboard" : (connection?.managedBy ?? "none"),
+    // 自動: VAIXIOがトークンを発行する。手動: 以前に登録した長期トークンを使っている（specs/line-easy-connect.md §4）
+    tokenMode: connection ? (connection.channelId ? "auto" : "manual") : null,
     botName: settings?.botName ?? null,
     webhook: { url, status },
     targets: settings?.targets ?? inbound?.targets ?? [],
@@ -87,21 +90,22 @@ async function webhookStatus(slug: string, url: string): Promise<"active" | "ina
 }
 
 export interface ConnectInput {
+  channelId: string;
   channelSecret: string;
-  accessToken: string;
   replaceWebhook: boolean;
   /** 元のWebhook URLを転送先に加える（specs/line-webhook-forwarding.md §5） */
   keepExisting: boolean;
 }
 
-/** §3: トークン確認 → 既存Webhookの確認 → 保存 → LINEからの接続テスト → Webhook URLの設定。 */
+/** §3: トークンの発行（IDとシークレットの確認）→ 既存Webhookの確認 → 保存 → LINEからの接続テスト → Webhook URLの設定。 */
 export async function connectLine(customer: CustomerRecord, input: ConnectInput): Promise<void> {
   const ownUrl = webhookUrlOf(customer.slug);
-  const { accessToken: token } = input;
 
+  let token: string;
   let botName: string;
   let current: line.WebhookEndpoint | undefined;
   try {
+    token = await getStatelessLineToken(input.channelId, input.channelSecret);
     botName = await line.getBotName(token);
     current = await line.getWebhookEndpoint(token);
   } catch (err) {
@@ -120,7 +124,8 @@ export async function connectLine(customer: CustomerRecord, input: ConnectInput)
     customer.id,
     {
       channelSecretEnc: sealLineSecret(customer.id, "channel_secret", input.channelSecret),
-      accessTokenEnc: sealLineSecret(customer.id, "access_token", token),
+      channelId: input.channelId,
+      accessTokenEnc: null,
       botName,
     },
     legacy ? legacyOptions(legacy) : undefined,
@@ -129,10 +134,7 @@ export async function connectLine(customer: CustomerRecord, input: ConnectInput)
   let undoKeep: (() => Promise<void>) | undefined;
   try {
     const result = await line.testWebhook(token, url);
-    if (!result.success) {
-      if (result.statusCode === 401) throw new LineSettingsError("LINE_SECRET_MISMATCH");
-      throw new LineSettingsError("LINE_WEBHOOK_UNREACHABLE", result.reason);
-    }
+    if (!result.success) throw new LineSettingsError("LINE_WEBHOOK_UNREACHABLE", result.reason);
     if (keepUrl) undoKeep = await keepDestination(customer.id, keepUrl);
     if (!alreadyOwn) await line.setWebhookEndpoint(token, url);
     for (const userId of legacy?.allowed_senders ?? []) {
@@ -148,7 +150,8 @@ export async function connectLine(customer: CustomerRecord, input: ConnectInput)
 }
 
 function pickKeys(settings: repo.LineSettings): repo.LineKeys {
-  return { channelSecretEnc: settings.channelSecretEnc, accessTokenEnc: settings.accessTokenEnc, botName: settings.botName };
+  const { channelSecretEnc, channelId, accessTokenEnc, botName } = settings;
+  return { channelSecretEnc, channelId, accessTokenEnc, botName };
 }
 
 function legacyOptions(legacy: LineInboundConfig): repo.LinePostingOptions {
@@ -160,15 +163,16 @@ function legacyOptions(legacy: LineInboundConfig): repo.LinePostingOptions {
   };
 }
 
+/** LINEの呼び出しの失敗（statusを持つ例外）を画面向けのエラーに直す。DBなどの失敗はそのまま返す。 */
 function toSettingsError(err: unknown): unknown {
-  if (!(err instanceof line.LineApiError)) return err;
-  if (err.status === 401 || err.status === 403) return new LineSettingsError("LINE_TOKEN_INVALID");
+  if (err instanceof LineSettingsError || !(err instanceof Error) || !("status" in err)) return err;
+  if (err.status === 401 || err.status === 403) return new LineSettingsError("LINE_KEYS_INVALID");
   return new LineSettingsError("LINE_UNAVAILABLE", err.message);
 }
 
 export async function requireConnected(customer: CustomerRecord): Promise<void> {
   const settings = await repo.findLineSettings(customer.slug);
-  if (!settings?.accessTokenEnc) throw new LineSettingsError("LINE_NOT_CONNECTED");
+  if (!settings?.channelSecretEnc) throw new LineSettingsError("LINE_NOT_CONNECTED");
 }
 
 export async function disconnectLine(customer: CustomerRecord): Promise<void> {

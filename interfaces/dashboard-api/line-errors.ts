@@ -1,7 +1,6 @@
 /** ダッシュボードのLINE設定APIのエラー（specs/dashboard-line-settings.md §5、specs/line-webhook-forwarding.md §6）。 */
 export type LineSettingsErrorCode =
-  | "LINE_TOKEN_INVALID"
-  | "LINE_SECRET_MISMATCH"
+  | "LINE_KEYS_INVALID"
   | "LINE_WEBHOOK_UNREACHABLE"
   | "LINE_WEBHOOK_IN_USE"
   | "LINE_NOT_CONNECTED"

@@ -42,6 +42,7 @@
 - [dashboard-api.md](./dashboard-api.md) — 顧客セルフサービスダッシュボードのバックエンドAPI
 - [api-settings.md](./api-settings.md) — API設定画面（MCP/REST用トークンの発行・停止）とメニューの構成
 - [dashboard-line-settings.md](./dashboard-line-settings.md) — ダッシュボードのLINE設定画面（キー・投稿先・送信スタッフ）
+- [line-easy-connect.md](./line-easy-connect.md) — LINEの連携を、チャネルIDとシークレットの貼り付けだけにする
 - [line-webhook-forwarding.md](./line-webhook-forwarding.md) — LINEの通知を複数のサービスへ転送する
 - [dashboard-google-login.md](./dashboard-google-login.md) — ダッシュボードのGoogleログイン
 - [web-dashboard.md](./web-dashboard.md) — ダッシュボードSPA(web/)

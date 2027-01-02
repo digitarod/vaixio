@@ -20,11 +20,27 @@ export function hintOf(value: string): string {
   return value.length >= 16 ? value.slice(-4) : "";
 }
 
-async function loadKeys(customer: CustomerRecord): Promise<{ channelSecret: string; accessToken: string }> {
+interface Keys {
+  channelSecret: string;
+  /** トークンを自動で発行する方式では null（見せるものが無い） */
+  accessToken: string | null;
+}
+
+async function loadKeys(customer: CustomerRecord): Promise<{ keys: Keys; channelId?: string }> {
   const connection = await loadLineConnection(customer.slug);
   // 従来方式（config.yaml）のキーは運用者が管理しているので出さない。
   if (connection?.managedBy !== "dashboard") throw new LineSettingsError("LINE_NOT_CONNECTED");
-  return { channelSecret: connection.channelSecret(), accessToken: await resolveLineAccessToken(customer.slug) };
+  const { channelId } = connection;
+  const accessToken = channelId ? null : await resolveLineAccessToken(customer.slug);
+  return { keys: { channelSecret: connection.channelSecret(), accessToken }, channelId };
+}
+
+/** 表示用のID。LINEに問い合わせできなければ undefined のまま返す。 */
+async function loadIds(slug: string, known?: string): Promise<{ basicId?: string; channelId?: string }> {
+  const token = await resolveLineAccessToken(slug).catch(() => undefined);
+  if (!token) return { channelId: known };
+  const [basicId, channelId] = await Promise.all([line.getBasicId(token), known ?? line.getChannelId(token)]);
+  return { basicId, channelId };
 }
 
 /** 同じセッションからパスワードを総当たりされないための回数制限。確認の前に数え、通ったら消す。 */
@@ -50,14 +66,14 @@ export function mountLineKeys<C extends { customer: CustomerRecord }>(app: Expre
     "/dashboard-api/line/keys",
     requireAuth,
     route(async ({ customer }, req, res) => {
-      const keys = await loadKeys(customer);
-      const [basicId, channelId] = await Promise.all([line.getBasicId(keys.accessToken), line.getChannelId(keys.accessToken)]);
+      const { keys, channelId: known } = await loadKeys(customer);
+      const { basicId, channelId } = await loadIds(customer.slug, known);
       res.set("Cache-Control", "no-store").json({
         customerId: customer.slug,
         basicId: basicId ?? null,
         channelId: channelId ?? null,
         channelSecretHint: hintOf(keys.channelSecret),
-        accessTokenHint: hintOf(keys.accessToken),
+        accessTokenHint: keys.accessToken === null ? null : hintOf(keys.accessToken),
         canReveal: Boolean(req.dashboardUser.passwordHash),
       });
     }),
@@ -78,7 +94,7 @@ export function mountLineKeys<C extends { customer: CustomerRecord }>(app: Expre
         throw new LineSettingsError("LINE_PASSWORD_WRONG");
       }
       limiter.clear(userId);
-      const keys = await loadKeys(customer);
+      const { keys } = await loadKeys(customer);
       // 記録できない時は見せない（誰がいつ見たかを必ず残す）。
       await record("line_keys_revealed");
       res.set("Cache-Control", "no-store").json(keys);

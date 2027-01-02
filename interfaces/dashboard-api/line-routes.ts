@@ -15,11 +15,10 @@ import { type AuthedRequest, requireAuth } from "./session.js";
 /** ダッシュボードのLINE設定API（specs/dashboard-line-settings.md §5）。対象は常にログイン中の顧客。 */
 const LOCATION_TOOL = "google_business_profile.location.list";
 
-// 貼り付け時に混ざる前後の空白・改行は取り除く。ヘッダーに入る値なので途中の空白・制御文字は許さない。
-const Key = (max: number) => z.string().trim().min(1).max(max).regex(/^[\x21-\x7e]+$/);
+// 貼り付け時に混ざる前後の空白・改行は取り除く。途中の空白・制御文字は許さない。
 const ConnectionBody = z.object({
-  channel_secret: Key(200),
-  access_token: Key(1000),
+  channel_id: z.string().trim().max(20).regex(/^[0-9]+$/),
+  channel_secret: z.string().trim().min(1).max(200).regex(/^[\x21-\x7e]+$/),
   replace_webhook: z.boolean().default(false),
   keep_existing: z.boolean().default(false),
 });
@@ -31,8 +30,7 @@ const SettingsBody = z.object({
 });
 
 const STATUS: Record<LineSettingsErrorCode, number> = {
-  LINE_TOKEN_INVALID: 400,
-  LINE_SECRET_MISMATCH: 400,
+  LINE_KEYS_INVALID: 400,
   LINE_WEBHOOK_UNREACHABLE: 400,
   INVALID_INPUT: 400,
   LINE_WEBHOOK_IN_USE: 409,
@@ -87,8 +85,8 @@ export function mountDashboardLine(app: Express, router: Router): void {
     route(async ({ customer, availability }, req, res) => {
       const body = parseBody(ConnectionBody, req.body);
       await service.connectLine(customer, {
+        channelId: body.channel_id,
         channelSecret: body.channel_secret,
-        accessToken: body.access_token,
         replaceWebhook: body.replace_webhook,
         keepExisting: body.keep_existing,
       });
