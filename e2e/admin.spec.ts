@@ -38,7 +38,7 @@ test("管理者がお店を追加・招待し、停止と再開ができる", as
   await page.getByRole("button", { name: "お店を追加" }).click();
   await page.getByRole("textbox", { name: "店名" }).fill(name);
   await page.getByRole("checkbox", { name: /^Instagram/ }).check();
-  await page.getByRole("checkbox", { name: /LINEからの投稿/ }).check();
+  await page.getByRole("checkbox", { name: /スタッフがLINEで/ }).check();
   await page.getByRole("button", { name: "追加する" }).click();
   const card = page.getByRole("article", { name });
   await expect(card.getByText("未登録")).toBeVisible();

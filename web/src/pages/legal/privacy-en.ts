@@ -15,8 +15,10 @@ export const PRIVACY_EN: LegalDocument = {
         "Post information: the photos and videos you select in the dashboard, the URLs of the videos or images you specify, captions, privacy and interaction settings, commercial content disclosure, and scheduled times.",
         "Activity log: the actions run in the Service (tool name, result, time and duration). Secrets such as tokens and passwords are masked before they are logged.",
         "If you use posting from LINE: the channel secret, channel access token and account name of the LINE Official Account you register; the LINE user ID and display name of each person registered as staff; the photos and captions those staff send; and the results of the posts.",
-        "Messages sent to your LINE Official Account: because of how LINE works, messages from people who are not registered staff also reach our server. We do not store their content or use it for posts. If you set up forwarding, we pass them on to the services you specify.",
+        "Messages sent to your LINE Official Account: because of how LINE works, messages from people who are not registered staff also reach our server. We do not store their content or use it for posts, except for the name a person sends to make a LINE reservation (see below). If you set up forwarding, we pass them on to the services you specify.",
         "If you use review replies: the reviews posted on your Google Business Profile (star rating, text, reviewer's display name and date) and the replies.",
+        "If you use LINE reservations: the LINE user ID of the person making the reservation (your customer), the name they enter, the reservation date, time and menu, and its cancellation status; and the busy time ranges of the Google Calendar you connect (we do not retrieve event titles or other details).",
+        "If you connect Notion for LINE reservations: the workspace name, and the names, columns and menu content of the tables you select on Notion's permission screen.",
       ],
     },
     {
@@ -27,6 +29,7 @@ export const PRIVACY_EN: LegalDocument = {
         "To show you the status of your posts and your activity history.",
         "To publish photos and captions sent by registered staff on LINE to the services you selected, and to reply on LINE with confirmations and results.",
         "To notify registered staff of new reviews on LINE, draft replies, and publish on Google the replies that staff have confirmed.",
+        "To take reservations for your business: checking available times, registering, changing and cancelling reservations, and contacting the person who made the reservation and your staff on LINE.",
         "To operate and maintain the Service, prevent abuse, and respond to your inquiries.",
       ],
       paragraphs: [
@@ -47,6 +50,8 @@ export const PRIVACY_EN: LegalDocument = {
         "For posting from LINE, we send the necessary information to the LINE service, provided by LY Corporation, in order to deliver confirmation and result messages.",
         "If you set up forwarding to other services on the LINE settings page, we send the notifications received by your LINE Official Account (including message content and the sender's LINE user ID) to the URLs you specify. Handling at the destination is governed by that service's own terms.",
         "For review replies, we send the star rating and text of the review, your business name, the draft reply and your staff's editing requests to Anthropic, PBC (United States), an AI service provider, to draft a reply. The reviewer's display name is not among the items we send. Anthropic may retain this information for up to 30 days, or longer where needed to comply with law or address misuse.",
+        "For LINE reservations, we register the name, date, time and menu in the Google Calendar you connected and notify your staff on LINE. We handle the information of people who make reservations on your behalf. If you choose to record reservations in Notion, we also write the same details and the reservation status to the Notion table you select.",
+        "VAIXIO's use and transfer to any other app of information received from Google APIs will adhere to the Google API Services User Data Policy, including the Limited Use requirements.",
       ],
     },
     {
@@ -59,6 +64,7 @@ export const PRIVACY_EN: LegalDocument = {
         "Photos received from LINE are deleted about 24 hours after posting. If you cancel, they are deleted at that time; if the process is left unfinished, they are deleted about 24 hours after it began. In no case are they kept for more than 7 days.",
         "Your LINE channel secret, channel access token and staff list are deleted when you disconnect LINE on the LINE settings page of the dashboard. You can also remove staff individually. Records of posts made from LINE (sender's user ID, caption and result) are kept until you ask us to delete them.",
         "Review text, reviewer display names and draft replies are deleted about 30 days after we receive them. We keep the review ID, star rating and reply status so that we do not notify you twice about the same review.",
+        "Names and LINE user IDs from LINE reservations are deleted about one year after the reservation date. People who want earlier deletion can contact the business they reserved with, or us using the form below. Reservations registered in Google Calendar or recorded in Notion remain in your calendar and table.",
         "To delete your account, connected account data or activity history, contact us using the form below. We will delete the data within 30 days after verifying your identity.",
       ],
     },

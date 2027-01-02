@@ -40,9 +40,9 @@ describe("AdminPage", () => {
     render(<AdminPage />);
     fireEvent.click(await screen.findByRole("button", { name: "お店を追加" }));
     fireEvent.change(screen.getByLabelText("店名"), { target: { value: " 新しい店 " } });
-    fireEvent.click(screen.getByRole("checkbox", { name: /LINEからの投稿/ }));
+    fireEvent.click(screen.getByRole("checkbox", { name: /スタッフがLINEで/ }));
     fireEvent.click(screen.getByRole("button", { name: "追加する" }));
-    expect(await screen.findByText(/InstagramかGoogleビジネスプロフィールも選んでください/)).toBeInTheDocument();
+    expect(await screen.findByText(/InstagramかGoogleビジネスプロフィールかLINE予約も選んでください/)).toBeInTheDocument();
     expect(calls.filter((c) => c.method === "POST")).toHaveLength(0);
 
     fireEvent.click(screen.getByRole("checkbox", { name: /^Instagram/ }));

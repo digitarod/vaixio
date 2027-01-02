@@ -1,0 +1,13 @@
+{
+  "type": "object",
+  "properties": {
+    "event_id": { "type": "string", "pattern": "^[0-9a-v]{5,64}$", "description": "予定のID。同じIDで2回呼んでも1件しか登録しない" },
+    "summary": { "type": "string", "minLength": 1, "maxLength": 200 },
+    "description": { "type": "string", "maxLength": 1000 },
+    "start": { "type": "string", "description": "始まり（ISO 8601）" },
+    "end": { "type": "string", "description": "終わり（ISO 8601）" },
+    "dry_run": { "type": "boolean", "description": "true なら登録せずプレビューのみ返す" }
+  },
+  "required": ["event_id", "summary", "start", "end"],
+  "additionalProperties": false
+}

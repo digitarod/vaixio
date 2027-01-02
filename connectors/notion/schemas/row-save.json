@@ -1,0 +1,27 @@
+{
+  "type": "object",
+  "properties": {
+    "source_id": { "type": "string", "pattern": "^[0-9a-fA-F-]{32,36}$", "description": "表（データソース）のID" },
+    "row_id": { "type": "string", "pattern": "^[0-9a-fA-F-]{32,36}$", "description": "前に書いた行のID。あればその行を書き換える" },
+    "key_column": { "type": "string", "minLength": 1, "description": "同じ行かどうかを見分ける列のID。values にも含める" },
+    "values": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 10,
+      "items": {
+        "type": "object",
+        "properties": {
+          "column_id": { "type": "string", "minLength": 1 },
+          "text": { "type": "string", "maxLength": 1000 },
+          "start": { "type": "string", "description": "日付の列の始まり（ISO 8601）" },
+          "end": { "type": "string", "description": "日付の列の終わり（ISO 8601）" }
+        },
+        "required": ["column_id"],
+        "additionalProperties": false
+      }
+    },
+    "dry_run": { "type": "boolean", "description": "true なら書かずにプレビューのみ返す" }
+  },
+  "required": ["source_id", "key_column", "values"],
+  "additionalProperties": false
+}

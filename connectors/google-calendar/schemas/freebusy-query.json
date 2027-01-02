@@ -1,0 +1,16 @@
+{
+  "type": "object",
+  "properties": {
+    "calendar_ids": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 5,
+      "items": { "type": "string", "minLength": 1, "maxLength": 200 },
+      "description": "空きを調べるカレンダーのID。primary は連携したアカウントの普段のカレンダー"
+    },
+    "time_min": { "type": "string", "description": "調べる期間の始まり（ISO 8601）" },
+    "time_max": { "type": "string", "description": "調べる期間の終わり（ISO 8601）" }
+  },
+  "required": ["calendar_ids", "time_min", "time_max"],
+  "additionalProperties": false
+}

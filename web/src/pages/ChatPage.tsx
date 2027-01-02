@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { useAuth } from "../auth/AuthContext";
 import { describeLineError, fetchLine, type LineOverview } from "../api/line";
 import { LineIcon } from "../components/connections/platform-icons";
 import { PageHeader } from "../components/layout/PageHeader";
@@ -10,6 +11,7 @@ import { Spinner } from "../components/ui/Spinner";
 
 /** 使えるチャットの一覧。仕様: specs/api-settings.md §4 */
 export function ChatPage() {
+  const { user } = useAuth();
   const [line, setLine] = useState<LineOverview | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -25,7 +27,7 @@ export function ChatPage() {
 
   return (
     <section className="console-enter">
-      <PageHeader eyebrow="CHAT" title="チャット設定" description="チャットから写真を送って投稿するための設定です。使うサービスを選んでください。" />
+      <PageHeader eyebrow="CHAT" title="チャット設定" description="チャットから投稿や予約をするための設定です。使うものを選んでください。" />
       {error ? (
         <Alert variant="error">{error}</Alert>
       ) : line === null ? (
@@ -53,6 +55,17 @@ export function ChatPage() {
               </Link>
             </Card>
           </li>
+          {user?.reservationAvailable && (
+            <li>
+              <Card>
+                <h2 className="text-base font-semibold text-[#28232e]">LINE予約</h2>
+                <p className="mt-3 text-sm leading-6 text-[#7c7683]">お客様がLINEのトークで予約すると、Googleカレンダーに自動で入ります。</p>
+                <Link to="/reservation" className="mt-5 inline-flex rounded-xl border border-[#dedbe4] bg-white px-4 py-2.5 text-sm font-medium text-[#5d5765] hover:border-[#c9c3d4] hover:bg-[#f9f8fb]">
+                  LINE予約を設定する
+                </Link>
+              </Card>
+            </li>
+          )}
         </ul>
       )}
     </section>

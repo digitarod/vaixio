@@ -32,6 +32,7 @@ export async function loadConnectors(): Promise<LoadedConnector[]> {
         name: tool.name,
         description: tool.description,
         destructive: tool.destructive,
+        internal: tool.internal,
         inputSchema: await safeReadJson(join(connectorDir, tool.inputSchema)) as Record<string, unknown>,
       })),
     );

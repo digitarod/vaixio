@@ -5,5 +5,5 @@ import type { MenuItem } from "./menu";
 export function useIsActive(): (item: MenuItem) => boolean {
   const { pathname } = useLocation();
   const under = (path: string) => pathname === path || pathname.startsWith(`${path}/`);
-  return ({ to, also }) => under(to) || (also !== undefined && under(also));
+  return ({ to, also }) => under(to) || (also?.some(under) ?? false);
 }

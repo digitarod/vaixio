@@ -1,0 +1,35 @@
+{
+  "platform": "notion",
+  "version": "0.1.0",
+  "tools": [
+    {
+      "name": "notion.source.list",
+      "description": "お店がNotionの許可画面で選んだ表（データソース）の一覧。LINE予約の設定の中だけで使う",
+      "inputSchema": "schemas/source-list.json",
+      "destructive": false,
+      "internal": true
+    },
+    {
+      "name": "notion.source.get",
+      "description": "表の列の名前・種類・選択肢。LINE予約の設定の中だけで使う",
+      "inputSchema": "schemas/source-get.json",
+      "destructive": false,
+      "internal": true
+    },
+    {
+      "name": "notion.row.query",
+      "description": "表の行を、指定した列だけ読む。LINE予約のメニューの読み込みだけで使う",
+      "inputSchema": "schemas/row-query.json",
+      "destructive": false,
+      "internal": true
+    },
+    {
+      "name": "notion.row.save",
+      "description": "表に1行を書く。同じキーの行があれば書き換える。LINE予約の記録だけで使う",
+      "inputSchema": "schemas/row-save.json",
+      "destructive": true,
+      "internal": true
+    }
+  ],
+  "auth": { "type": "oauth2_notion" }
+}

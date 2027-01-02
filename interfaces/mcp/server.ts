@@ -7,6 +7,7 @@ import { mountDashboardAdmin } from "../dashboard-api/admin-routes.js";
 import { mountDashboardApiTokens } from "../dashboard-api/api-token-routes.js";
 import { mountDashboardApi } from "../dashboard-api/mount.js";
 import { mountDashboardLine } from "../dashboard-api/line-routes.js";
+import { mountDashboardReservation } from "../dashboard-api/reservation-routes.js";
 import { mountDashboardPhotos } from "../dashboard-api/photo-routes.js";
 import { mountDashboardVideos } from "../dashboard-api/video-routes.js";
 import { mountDashboardTools } from "../dashboard-api/tool-routes.js";
@@ -15,10 +16,14 @@ import { mountConnectGuard } from "../oauth/connect-guard.js";
 import { mountInstagramOAuth } from "../oauth/instagram-connect.js";
 import { startInstagramTokenRefreshJob } from "../oauth/instagram-refresh-job.js";
 import { mountGoogleBusinessProfileOAuth } from "../oauth/google-business-profile-connect.js";
+import { mountGoogleCalendarOAuth } from "../oauth/google-calendar-connect.js";
+import { mountNotionOAuth } from "../oauth/notion-connect.js";
 import { mountFacebookPageOAuth } from "../oauth/facebook-page-connect.js";
 import { mountTikTokOAuth } from "../oauth/tiktok-connect.js";
 import { startScheduledPostsJob } from "../scheduler/scheduled-posts-job.js";
 import { startMediaCleanupJob } from "../scheduler/media-cleanup-job.js";
+import { startReservationJob } from "../scheduler/reservation-job.js";
+import { startReservationNotionJob } from "../scheduler/reservation-notion-job.js";
 import { startReviewNoticeJob } from "../scheduler/review-notice-job.js";
 import { mountMedia } from "../media/mount.js";
 import { mountLineWebhook } from "../webhooks/line-webhook.js";
@@ -45,6 +50,8 @@ async function main(): Promise<void> {
   mountConnectGuard(app);
   mountInstagramOAuth(app);
   mountGoogleBusinessProfileOAuth(app);
+  mountGoogleCalendarOAuth(app);
+  mountNotionOAuth(app);
   mountFacebookPageOAuth(app);
   mountTikTokOAuth(app);
   mountDashboardApi(app);
@@ -52,6 +59,7 @@ async function main(): Promise<void> {
   mountDashboardApiTokens(app);
   mountDashboardTools(app, router);
   mountDashboardLine(app, router);
+  mountDashboardReservation(app, router);
   mountDashboardPhotos(app, router);
   mountDashboardVideos(app, router);
   mountGoogleAuth(app);
@@ -61,6 +69,8 @@ async function main(): Promise<void> {
   startScheduledPostsJob(router);
   startMediaCleanupJob();
   startReviewNoticeJob(router);
+  startReservationJob(router);
+  startReservationNotionJob(router);
 
   // LINE Webhookは署名検証に生のボディが要るため、express.json() が全体にかかった app より前段で受ける
   // （specs/line-image-crosspost.md §2）。それ以外のリクエストはそのまま app に渡す。

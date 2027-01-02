@@ -12,6 +12,7 @@ import {
 import { loadCustomerConfig } from "../../core/registry/customer-config.js";
 import { connectablePlatforms } from "./connectable.js";
 import { availabilityOf } from "./line-service.js";
+import { reservationAvailable } from "../reservation/reservation-service.js";
 import { type AuthedRequest, readSessionCookie, requireAuth, SESSION_COOKIE, setSessionCookie } from "./session.js";
 
 /**
@@ -87,6 +88,7 @@ export function mountDashboardApi(app: Express): void {
       customerName: customer?.displayName ?? customer?.slug,
       isAdmin: user.isAdmin,
       lineAvailable: availabilityOf(allowedTools).available,
+      reservationAvailable: reservationAvailable(allowedTools),
       connectable: connectablePlatforms(allowedTools),
     });
   });

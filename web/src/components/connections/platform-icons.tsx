@@ -79,3 +79,12 @@ export function TikTokIcon({ className = "h-4 w-4" }: IconProps) {
     </svg>
   );
 }
+
+export function NotionIcon({ className = "h-4 w-4" }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
+      <rect x="2.75" y="2.75" width="18.5" height="18.5" rx="3.5" fill="white" stroke="#211D27" strokeWidth="1.5" />
+      <path d="M8.5 17V7l7 10V7" stroke="#211D27" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}

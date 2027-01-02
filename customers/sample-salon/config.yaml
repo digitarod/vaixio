@@ -15,6 +15,13 @@ allowed_tools:
   - google_business_profile.post.create
   - google_business_profile.photo.add
   - ai_writer.review_reply.suggest
+  - google_calendar.freebusy.query
+  - google_calendar.event.create
+  - google_calendar.event.delete
+  - notion.source.list
+  - notion.source.get
+  - notion.row.query
+  - notion.row.save
   - vaixio.health
   - vaixio.post.schedule
   - vaixio.post.schedule.list

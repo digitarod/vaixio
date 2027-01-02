@@ -45,6 +45,8 @@
 | `line` | LINEで送った写真の投稿（`instagram` か `google_business_profile` も必要） |
 | `schedule` | 予約投稿 |
 | `review_reply` | 口コミをLINEで受け取り、AIの案で返信（`line` と `google_business_profile` も必要） |
+| `reservation` | お店のお客様がLINEで予約し、Googleカレンダーに登録（`line` も必要） |
+| `notion` | LINE予約の記録と、メニューの読み込み（`reservation` も必要） |
 
 1つ以上選ぶ。自己診断ツール（`vaixio.health` など）は選べない。
 

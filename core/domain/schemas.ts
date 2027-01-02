@@ -26,6 +26,8 @@ export const ToolDefinition = z.object({
   description: z.string(),
   inputSchema: z.record(z.string(), z.unknown()),
   destructive: z.boolean().default(false),
+  /** VAIXIOの決まった流れの中だけで使うツール。MCP/REST・予約投稿・再実行からは見えず、呼べない */
+  internal: z.boolean().optional(),
 });
 export type ToolDefinition = z.infer<typeof ToolDefinition>;
 
@@ -51,6 +53,7 @@ export const RawToolDefinition = z.object({
   description: z.string(),
   inputSchema: z.string(),
   destructive: z.boolean().default(false),
+  internal: z.boolean().optional(),
 });
 export type RawToolDefinition = z.infer<typeof RawToolDefinition>;
 
@@ -94,7 +97,7 @@ export const LineInboundConfig = z
 export type LineInboundConfig = z.infer<typeof LineInboundConfig>;
 
 /** 管理者画面でお店ごとに選ぶ機能（specs/admin-console.md §3）。 */
-export const CustomerFeature = z.enum(["instagram", "google_business_profile", "facebook_page", "tiktok", "line", "schedule", "review_reply"]);
+export const CustomerFeature = z.enum(["instagram", "google_business_profile", "facebook_page", "tiktok", "line", "schedule", "review_reply", "reservation", "notion"]);
 export type CustomerFeature = z.infer<typeof CustomerFeature>;
 
 /**

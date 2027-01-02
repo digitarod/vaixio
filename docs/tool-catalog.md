@@ -264,6 +264,120 @@ Googleの口コミへの返信の案をAIで作る。今の案と直しの依頼
 }
 ```
 
+## google_calendar
+
+### `google_calendar.freebusy.query`
+
+お店のGoogleカレンダーで、予定が入っている時間帯だけを調べる（予定の中身は取得しない）。LINE予約の流れの中だけで使う
+
+- destructive: false
+- inputSchema:
+```json
+{
+  "type": "object",
+  "properties": {
+    "calendar_ids": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 5,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 200
+      },
+      "description": "空きを調べるカレンダーのID。primary は連携したアカウントの普段のカレンダー"
+    },
+    "time_min": {
+      "type": "string",
+      "description": "調べる期間の始まり（ISO 8601）"
+    },
+    "time_max": {
+      "type": "string",
+      "description": "調べる期間の終わり（ISO 8601）"
+    }
+  },
+  "required": [
+    "calendar_ids",
+    "time_min",
+    "time_max"
+  ],
+  "additionalProperties": false
+}
+```
+
+### `google_calendar.event.create`
+
+VAIXIOが作った「VAIXIO予約」カレンダーに予約を登録する。LINE予約の流れの中だけで使う
+
+- destructive: true
+- inputSchema:
+```json
+{
+  "type": "object",
+  "properties": {
+    "event_id": {
+      "type": "string",
+      "pattern": "^[0-9a-v]{5,64}$",
+      "description": "予定のID。同じIDで2回呼んでも1件しか登録しない"
+    },
+    "summary": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 1000
+    },
+    "start": {
+      "type": "string",
+      "description": "始まり（ISO 8601）"
+    },
+    "end": {
+      "type": "string",
+      "description": "終わり（ISO 8601）"
+    },
+    "dry_run": {
+      "type": "boolean",
+      "description": "true なら登録せずプレビューのみ返す"
+    }
+  },
+  "required": [
+    "event_id",
+    "summary",
+    "start",
+    "end"
+  ],
+  "additionalProperties": false
+}
+```
+
+### `google_calendar.event.delete`
+
+「VAIXIO予約」カレンダーから予約を消す。LINE予約の流れの中だけで使う
+
+- destructive: true
+- inputSchema:
+```json
+{
+  "type": "object",
+  "properties": {
+    "event_id": {
+      "type": "string",
+      "pattern": "^[0-9a-v]{5,64}$"
+    },
+    "dry_run": {
+      "type": "boolean",
+      "description": "true なら消さずプレビューのみ返す"
+    }
+  },
+  "required": [
+    "event_id"
+  ],
+  "additionalProperties": false
+}
+```
+
 ## instagram
 
 ### `instagram.post.create`
@@ -572,6 +686,148 @@ Webhookで受け取ったreply tokenでテキストを返信する（通数を�
   "required": [
     "reply_token",
     "message"
+  ],
+  "additionalProperties": false
+}
+```
+
+## notion
+
+### `notion.source.list`
+
+お店がNotionの許可画面で選んだ表（データソース）の一覧。LINE予約の設定の中だけで使う
+
+- destructive: false
+- inputSchema:
+```json
+{
+  "type": "object",
+  "properties": {},
+  "additionalProperties": false
+}
+```
+
+### `notion.source.get`
+
+表の列の名前・種類・選択肢。LINE予約の設定の中だけで使う
+
+- destructive: false
+- inputSchema:
+```json
+{
+  "type": "object",
+  "properties": {
+    "source_id": {
+      "type": "string",
+      "pattern": "^[0-9a-fA-F-]{32,36}$",
+      "description": "表（データソース）のID"
+    }
+  },
+  "required": [
+    "source_id"
+  ],
+  "additionalProperties": false
+}
+```
+
+### `notion.row.query`
+
+表の行を、指定した列だけ読む。LINE予約のメニューの読み込みだけで使う
+
+- destructive: false
+- inputSchema:
+```json
+{
+  "type": "object",
+  "properties": {
+    "source_id": {
+      "type": "string",
+      "pattern": "^[0-9a-fA-F-]{32,36}$",
+      "description": "表（データソース）のID"
+    },
+    "column_ids": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 1,
+      "maxItems": 10,
+      "description": "読む列のID"
+    }
+  },
+  "required": [
+    "source_id",
+    "column_ids"
+  ],
+  "additionalProperties": false
+}
+```
+
+### `notion.row.save`
+
+表に1行を書く。同じキーの行があれば書き換える。LINE予約の記録だけで使う
+
+- destructive: true
+- inputSchema:
+```json
+{
+  "type": "object",
+  "properties": {
+    "source_id": {
+      "type": "string",
+      "pattern": "^[0-9a-fA-F-]{32,36}$",
+      "description": "表（データソース）のID"
+    },
+    "row_id": {
+      "type": "string",
+      "pattern": "^[0-9a-fA-F-]{32,36}$",
+      "description": "前に書いた行のID。あればその行を書き換える"
+    },
+    "key_column": {
+      "type": "string",
+      "minLength": 1,
+      "description": "同じ行かどうかを見分ける列のID。values にも含める"
+    },
+    "values": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 10,
+      "items": {
+        "type": "object",
+        "properties": {
+          "column_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "start": {
+            "type": "string",
+            "description": "日付の列の始まり（ISO 8601）"
+          },
+          "end": {
+            "type": "string",
+            "description": "日付の列の終わり（ISO 8601）"
+          }
+        },
+        "required": [
+          "column_id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "dry_run": {
+      "type": "boolean",
+      "description": "true なら書かずにプレビューのみ返す"
+    }
+  },
+  "required": [
+    "source_id",
+    "key_column",
+    "values"
   ],
   "additionalProperties": false
 }

@@ -22,6 +22,8 @@ const KNOWN_ERRORS: Record<string, string> = {
   LINE_FORWARD_NOT_FOUND: "この転送先は既に削除されています。画面を読み込み直してください",
   LINE_NOT_CONNECTED: "先にLINE公式アカウントのキーを登録してください",
   LINE_UNAVAILABLE: "LINEの設定を処理できませんでした。時間をおいて、もう一度お試しください",
+  RESERVATION_CANCEL_FAILED: "予約を取り消せませんでした。予約は残っています。Googleカレンダーの連携を確かめて、もう一度お試しください",
+  RESERVATION_UNAVAILABLE: "LINE予約を処理できませんでした。時間をおいて、もう一度お試しください",
   NOT_ALLOWED: "この契約では利用できません。担当者にお問い合わせください",
   AUTH_EXPIRED: "サービスが未連携か、連携の期限が切れています。「連携サービス」から連携してください",
   UPSTREAM_DOWN: "相手側のサービスに接続できませんでした。時間をおいて、もう一度お試しください",
