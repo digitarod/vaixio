@@ -71,6 +71,20 @@
       "when": 1798855619608,
       "tag": "0009_clean_vindicator",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798857614829,
+      "tag": "0010_normal_eddie_brock",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1798859164258,
+      "tag": "0011_daffy_zemo",
+      "breakpoints": true
     }
   ]
 }

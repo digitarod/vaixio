@@ -25,6 +25,10 @@ export interface HandleToolCallOptions {
    * （1つのお店の連携切れで、ほかのお店の呼び出しまで止めないため）。監査ログのファイルには残る。
    */
   background?: boolean;
+  /** internal のツールを呼ぶ許可。interfaces の決まった流れだけが付ける（MCP/RESTの入口では付けない）。 */
+  allowInternal?: boolean;
+  /** 引数にお店のお客様の情報が入る呼び出し。失敗を調べるための記録に、引数を残さない。 */
+  privateArgs?: boolean;
 }
 
 /**
@@ -63,7 +67,7 @@ export class Router {
     if (!config) return [];
     return config.allowed_tools
       .map((name) => this.catalogIndex.get(name))
-      .filter((entry): entry is CatalogEntry => entry !== undefined);
+      .filter((entry): entry is CatalogEntry => entry !== undefined && !entry.definition.internal);
   }
 
   async handleToolCall(opts: HandleToolCallOptions): Promise<ToolInvocationResult> {
@@ -83,7 +87,9 @@ export class Router {
       });
     }
 
-    const entry = this.catalogIndex.get(toolName);
+    const found = this.catalogIndex.get(toolName);
+    // 外から呼ばれた internal のツールは、存在しないものとして扱う
+    const entry = found?.definition.internal && !opts.allowInternal ? undefined : found;
     if (!entry) {
       return this.finish(opts, start, {
         ok: false,
@@ -189,7 +195,7 @@ export class Router {
       traceId,
       customer,
       tool: toolName,
-      args,
+      args: opts.privateArgs ? "[お客様の情報を含むため記録しません]" : args,
       ts: new Date().toISOString(),
       latencyMs: latency_ms,
       result: result.ok ? "ok" : "error",

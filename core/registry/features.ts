@@ -14,6 +14,8 @@ const FEATURE_TOOLS: Record<CustomerFeature, readonly string[]> = {
   tiktok: ["tiktok.creator.info", "tiktok.post.create", "tiktok.post.status"],
   line: ["line.content.save", "line.message.reply", "line.message.send"],
   review_reply: ["ai_writer.review_reply.suggest"],
+  reservation: ["google_calendar.freebusy.query", "google_calendar.event.create", "google_calendar.event.delete"],
+  notion: ["notion.source.list", "notion.source.get", "notion.row.query", "notion.row.save"],
   schedule: ["vaixio.post.schedule", "vaixio.post.schedule.list", "vaixio.post.schedule.cancel"],
 };
 

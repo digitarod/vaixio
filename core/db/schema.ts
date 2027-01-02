@@ -1,4 +1,4 @@
-import { boolean, integer, jsonb, pgTable, text, timestamp, unique, uuid, bigserial } from "drizzle-orm/pg-core";
+import { boolean, index, integer, jsonb, pgTable, text, timestamp, unique, uuid, bigserial } from "drizzle-orm/pg-core";
 
 /**
  * customers/<name>/config.yaml の射影（projection）。YAMLが今も真実の源であり、
@@ -208,6 +208,84 @@ export const lineDestinations = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [unique("line_destinations_customer_url_unique").on(table.customerId, table.url)],
+);
+
+/** LINE予約の受付の設定（specs/line-reservation.md §2）。時刻はすべて日本時間。 */
+export const reservationSettings = pgTable("reservation_settings", {
+  customerId: uuid("customer_id")
+    .primaryKey()
+    .references(() => customers.id),
+  enabled: boolean("enabled").notNull().default(false),
+  // 日曜から土曜の7つ。休みは null、営業日は {open, close}（0時からの分）
+  hours: jsonb("hours").notNull(),
+  menus: jsonb("menus").notNull().default([]),
+  // 空きを調べるカレンダーのID。primary は連携したアカウントの普段のカレンダー
+  busyCalendars: jsonb("busy_calendars").notNull().default(["primary"]),
+  slotMinutes: integer("slot_minutes").notNull().default(30),
+  bufferMinutes: integer("buffer_minutes").notNull().default(0),
+  capacity: integer("capacity").notNull().default(1),
+  leadHours: integer("lead_hours").notNull().default(3),
+  horizonDays: integer("horizon_days").notNull().default(30),
+  // お客様が自分で取り消せる締め切り（前日の何時まで）
+  cancelHour: integer("cancel_hour").notNull().default(21),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** LINEで受けた予約（specs/line-reservation.md §3）。DBが真実の源。お名前とユーザーIDは予約の日から1年で消す。 */
+export const reservations = pgTable(
+  "reservations",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    customerId: uuid("customer_id")
+      .notNull()
+      .references(() => customers.id),
+    userId: text("user_id"),
+    guestName: text("guest_name"),
+    menuName: text("menu_name").notNull(),
+    startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
+    endsAt: timestamp("ends_at", { withTimezone: true }).notNull(),
+    // holding（カレンダーに登録中） | booked | cancelling | cancelled | failed
+    status: text("status").notNull().default("holding"),
+    // Notionへの記録（§7）。notionStatus は最後に書いた時の status で、今の status と違えば書き直す
+    notionStatus: text("notion_status"),
+    notionPageId: text("notion_page_id"),
+    notionTries: integer("notion_tries").notNull().default(0),
+    notionNextAt: timestamp("notion_next_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("reservations_customer_starts_idx").on(table.customerId, table.startsAt)],
+);
+
+/** LINE予約のNotionの記録先と、メニューを読み込む表（specs/line-reservation.md §7）。 */
+export const reservationNotion = pgTable("reservation_notion", {
+  customerId: uuid("customer_id")
+    .primaryKey()
+    .references(() => customers.id),
+  record: jsonb("record"),
+  recordSince: timestamp("record_since", { withTimezone: true }),
+  menus: jsonb("menus"),
+  menusSyncedAt: timestamp("menus_synced_at", { withTimezone: true }),
+  menusError: text("menus_error"),
+});
+
+/** 途中の予約（日時を選んだ後）。30分で使えなくなる。 */
+export const reservationSessions = pgTable(
+  "reservation_sessions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    customerId: uuid("customer_id")
+      .notNull()
+      .references(() => customers.id),
+    userId: text("user_id").notNull(),
+    menuId: text("menu_id").notNull(),
+    startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
+    // null の間に届いた文章を、お名前として受け取る
+    guestName: text("guest_name"),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  },
+  (table) => [unique("reservation_sessions_customer_user_unique").on(table.customerId, table.userId)],
 );
 
 /** LINEで返信するGoogleの口コミ（specs/review-reply.md §5）。本文・名前・案は30日で消し、二重通知を防ぐ番号と状態だけ残す。 */
